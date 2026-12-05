@@ -21,7 +21,7 @@ const PRODUCTION = {
   NODE_ENV: 'production',
   BREVO_API_KEY: 'key',
   BREVO_SENDER_EMAIL: 'no-reply@signpak.tech',
-  WEB3FORMS_ACCESS_KEY: 'key',
+  CONTACT_INBOX_EMAIL: 'team@signpak.test',
   EMAIL_HASH_SECRET: 'production-email-hash-secret-production-email-hash',
 }
 

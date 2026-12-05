@@ -128,7 +128,7 @@ Windows WebKit build plays no video, so `admin-video-tool.spec.js` checks the to
 there (CI's Linux WebKit runs the full test); and the recording editor's axe check runs in
 Chromium only, the one project with a fake camera.
 
-The E2E API saves contact messages but never forwards them to Web3Forms, and raises the
+The E2E API saves contact messages but never emails them to the team inbox, and raises the
 per-sender deletion-request limit because every browser connects from 127.0.0.1.
 
 Later phases add the rest of the list in `docs/FIX-PLAN.md` section 4.4 (login and lockout,

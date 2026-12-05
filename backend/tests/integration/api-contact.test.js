@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, test } from 'node:test'
 import { Client } from '../support/helpers.js'
 import { useApiContext } from '../support/apiContext.js'
-import { listCapturedEmails } from '../../src/services/email/index.js'
+import { clearCapturedEmails, listCapturedContacts, listCapturedEmails } from '../../src/services/email/index.js'
 import { contactSenderKey } from '../../src/services/contactService.js'
 
 /**
@@ -262,5 +262,34 @@ describe('code email limits: S4, fixes after verification', () => {
     assert.equal(await settle('kiran@example.com', 3), 2, 'the first code plus exactly one resend')
     const stored = await mongoose.models.ContactMessage.findById(id).select('+verificationSendCount')
     assert.equal(stored.verificationSendCount, 2)
+  })
+})
+
+// Phase 12: contact messages go to the team inbox through the email driver (Brevo in
+// production, the capture driver here).
+describe('contact delivery: FR13.13, through the email driver to the team inbox', () => {
+  test('FR13.13: a signed-in message records exactly one contact email to every inbox address, with replies to the sender', async () => {
+    const sender = await createVerifiedUser({ firstName: 'Inbox', surname: 'Tester', email: 'Inbox.Tester@example.com' })
+    clearCapturedEmails()
+    const response = await sender.post('/contact', { topic: 'partnership', name: 'Inbox Tester', email: 'inbox.tester@example.com', message: 'Hello <team>\nSecond line' })
+    assert.equal(response.status, 201)
+
+    const contacts = listCapturedContacts()
+    assert.equal(contacts.length, 1)
+    assert.deepEqual(contacts[0].to, ['contact-team@signpak.test', 'contact-second@signpak.test'])
+    assert.deepEqual(contacts[0].replyTo, { email: 'inbox.tester@example.com', name: 'Inbox Tester' })
+    assert.equal(contacts[0].subject, 'SignPak Commons: Partnership — Inbox Tester')
+    assert.equal(contacts[0].verification, null)
+    assert.equal(listCapturedEmails({ to: 'inbox.tester@example.com' }).length, 0, 'no code email for a general message')
+  })
+
+  test('FR13.13: a signed-out deletion request records one contact email marked verification pending', async () => {
+    clearCapturedEmails()
+    const response = await new Client(base).post('/contact', deletion('nobody-inbox@example.com', { name: 'Former\r\ncontributor' }))
+    assert.equal(response.status, 201)
+    const contacts = listCapturedContacts()
+    assert.equal(contacts.length, 1)
+    assert.equal(contacts[0].subject, 'SignPak Commons: Request recording/data deletion (verification pending) — Former contributor')
+    assert.deepEqual(contacts[0].replyTo, { email: 'nobody-inbox@example.com', name: 'Former contributor' })
   })
 })

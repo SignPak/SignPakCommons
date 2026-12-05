@@ -130,7 +130,8 @@ mounted outside production.
   starting when the server accepts an upload for processing. Atomic claiming
   prevents simultaneous duplicate submissions; failed processing releases the
   claim.
-- Contact delivery uses Web3Forms. A signed-in account can send from its own
+- Contact messages are emailed through Brevo to the team inbox (`CONTACT_INBOX_EMAIL`),
+  with replies going to the sender. A signed-in account can send from its own
   email; quotas are one general/partnership message per account per UTC day and
   25 such messages per UTC day site-wide by default. Deletion requests are exempt
   from both. Signed-out visitors may send only deletion requests, two per IP and per

@@ -72,7 +72,12 @@ const schema = z.object({
   AUTH_LOCKOUT_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(5),
   AUTH_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 
-  WEB3FORMS_ACCESS_KEY: z.string().optional(),
+  // Phase 12: the team inbox(es) that receive contact-form messages, through Brevo. 1 to 5
+  // addresses, comma-separated; required in production (below). Variables that are not in this
+  // schema, such as a leftover key for the old contact provider, are ignored.
+  CONTACT_INBOX_EMAIL: z.string().optional().default('')
+    .transform((value) => [...new Set(value.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean))])
+    .pipe(z.array(z.email('Each CONTACT_INBOX_EMAIL entry must be a valid email address.')).max(5, 'CONTACT_INBOX_EMAIL takes at most 5 addresses.')),
   CONTACT_DAILY_LIMIT: z.coerce.number().int().min(1).default(25),
   CONTACT_USER_DAILY_LIMIT: z.coerce.number().int().min(1).default(1),
   // S4: signed-out deletion requests per IP and per device each UTC day.
@@ -135,8 +140,8 @@ const schema = z.object({
     if (!data.EMAIL_HASH_SECRET) {
       context.addIssue({ code: 'custom', path: ['EMAIL_HASH_SECRET'], message: 'Required in production for deletion records. Generate it once with `openssl rand -hex 32` and never change it.' })
     }
-    if (!data.WEB3FORMS_ACCESS_KEY) {
-      context.addIssue({ code: 'custom', path: ['WEB3FORMS_ACCESS_KEY'], message: 'Required in production to deliver contact messages.' })
+    if (data.CONTACT_INBOX_EMAIL.length === 0) {
+      context.addIssue({ code: 'custom', path: ['CONTACT_INBOX_EMAIL'], message: 'Required in production: the team inbox address(es), comma-separated, that receive contact-form messages.' })
     }
   }
   const hasOauth = (clientId, clientSecret, refreshToken) =>

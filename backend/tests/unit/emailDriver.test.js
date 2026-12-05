@@ -80,3 +80,50 @@ test('authService sends its codes through the email driver', async () => {
   await authService.sendOTPEmail('driver-check@example.com', '987654', 'password-reset')
   assert.equal(latestCapturedEmail('driver-check@example.com', 'password-reset').code, '987654')
 })
+
+// Phase 12 (FR13.13): contact messages use the same driver seam as the codes.
+test('FR13.13: the capture driver records a contact message (no body) and the code lists still show only codes', async () => {
+  const { listCapturedContacts } = await import('../../src/services/email/captureDriver.js')
+  const { env } = await import('../../src/config/env.js')
+  clearCapturedEmails()
+  await captureEmailDriver.sendOtp('one@example.com', '111111', 'email-verification')
+  await captureEmailDriver.sendContact({ name: 'Sara\r\nAhmed', email: 'sara@example.com', topic: 'Request recording/data deletion', message: 'Secret body', verification: 'verification pending' })
+
+  assert.deepEqual(env.CONTACT_INBOX_EMAIL, ['contact-team@signpak.test', 'contact-second@signpak.test'])
+  const contacts = listCapturedContacts()
+  assert.equal(contacts.length, 1)
+  const { at, ...contact } = contacts[0]
+  assert.ok(Date.parse(at) > 0)
+  assert.deepEqual(contact, {
+    kind: 'contact',
+    to: ['contact-team@signpak.test', 'contact-second@signpak.test'],
+    replyTo: { email: 'sara@example.com', name: 'Sara Ahmed' },
+    topic: 'Request recording/data deletion',
+    verification: 'verification pending',
+    subject: 'SignPak Commons: Request recording/data deletion (verification pending) — Sara Ahmed',
+  })
+  assert.doesNotMatch(JSON.stringify(contacts), /Secret body/, 'the message body is not kept')
+
+  // The OTP readers (/__test/emails, latestCapturedEmail) never see the contact item.
+  assert.deepEqual(listCapturedEmails().map((item) => item.code), ['111111'])
+  assert.equal(latestCapturedEmail('sara@example.com', undefined), undefined)
+  clearCapturedEmails()
+  assert.deepEqual(listCapturedContacts(), [])
+})
+
+test('FR13.13: contactService.deliver goes through emailService.sendContact, and the brevo driver sends with Brevo', async () => {
+  const { emailService, listCapturedContacts } = await import('../../src/services/email/index.js')
+  const { contactService } = await import('../../src/services/contactService.js')
+  const { brevoEmailDriver } = await import('../../src/services/email/brevoDriver.js')
+  const { sendContactBrevo } = await import('../../src/services/external/sendContactBrevo.js')
+  assert.equal(brevoEmailDriver.sendContact, sendContactBrevo)
+  assert.equal(typeof emailService.sendContact, 'function')
+
+  clearCapturedEmails()
+  await contactService.deliver({ name: 'Omar', email: 'omar@example.com', topic: 'Partnership', message: 'Hi', verification: null })
+  const [contact] = listCapturedContacts()
+  assert.equal(contact.subject, 'SignPak Commons: Partnership — Omar')
+  assert.equal(contact.verification, null)
+  assert.deepEqual(contact.replyTo, { email: 'omar@example.com', name: 'Omar' })
+  clearCapturedEmails()
+})

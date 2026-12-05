@@ -5,7 +5,7 @@ import { signUpThroughUi, uniqueEmail } from '../support/flows.js'
 /**
  * Phase 4: the landing-page contact form really sends (C2), and a signed-out deletion request
  * is confirmed with the code emailed to the account (D4). The E2E API saves messages but never
- * forwards them to Web3Forms (backend/scripts/e2e-server.js).
+ * emails them to the team inbox (backend/scripts/e2e-server.js).
  */
 
 const contactForm = (page) => page.locator('form.contact-card')

@@ -61,7 +61,7 @@ before(async () => {
       ADMIN_PASSWORD: 'Admin@12345',
       BREVO_API_KEY: 'key',
       BREVO_SENDER_EMAIL: 'no-reply@signpak.tech',
-      WEB3FORMS_ACCESS_KEY: 'key',
+      CONTACT_INBOX_EMAIL: 'team@signpak.test',
       EMAIL_HASH_SECRET: 'production-email-hash-secret-production-email-hash',
       CLIENT_ORIGIN: 'https://commons.signpak.tech',
       UPLOAD_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'signpak-listen-')),

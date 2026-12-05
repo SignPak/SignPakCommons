@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 11** (backend 1.0.17, frontend 1.0.18):
+Counts as of **Phase 12** (backend 1.0.18, frontend 1.0.19):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 40 | 222 |
-| Integration (backend) | `backend/tests/integration/` | 24 | 167 |
+| Unit (backend) | `backend/tests/unit/` | 41 | 235 |
+| Integration (backend) | `backend/tests/integration/` | 24 | 169 |
 | Security (backend) | `backend/tests/security/` | 8 | 82 |
-| Unit (frontend) | `frontend/test/unit/` | 18 | 94 |
+| Unit (frontend) | `frontend/test/unit/` | 18 | 95 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 124 |
 | End-to-end | `e2e/tests/` | 16 | 93 (31 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
-| **Total** | | **116** | **782** |
+| **Total** | | **117** | **798** |
 
 The backend security count is per-route: the access matrix produces one case per route (58
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -269,6 +269,19 @@ suite four, the admin-deletion suite two and the JWT suite six. Frontend cases c
 | U-220 | `healthController.test.js` | D1: liveness answers 503 only when the database is down; storage is reported but never fails it | QA-3 | C1 (D1, Phase 11) | unit |
 | U-221 | `requestLog.test.js` | D1: both health checks are left out of the request log, and nothing else is | — (deployment safety, no SRS requirement) | C1 (D1, Phase 11) | unit |
 | U-222 | `deployConfig.test.js` | D1: the image health check uses /health/live, so a storage failure never takes the API offline | QA-3 | C1 (D1, Phase 11) | unit |
+| U-223 | `sendContactBrevo.test.js` | FR13.13: every visitor value is HTML-escaped in htmlContent, and the message keeps its line breaks | FR13.13 | — (Phase 12) | unit |
+| U-224 | `sendContactBrevo.test.js` | FR13.13: the verification status is in the subject and the body; topic and verification are escaped too | FR13.13 | — (Phase 12) | unit |
+| U-225 | `sendContactBrevo.test.js` | FR13.13: the subject keeps its format, loses CR/LF and control characters, and is capped at 200 characters | FR13.13 | — (Phase 12) | unit |
+| U-226 | `sendContactBrevo.test.js` | FR13.13: every CONTACT_INBOX_EMAIL address is a recipient, the sender is the Brevo sender, and replies go to the visitor | FR13.13 | — (Phase 12) | unit |
+| U-227 | `sendContactBrevo.test.js` | FR13.13: a Brevo failure gives 502 CONTACT_DELIVERY_FAILED and logs only the topic and Brevo's status and code | FR13.13 | — (Phase 12) | unit |
+| U-228 | `sendContactBrevo.test.js` | FR13.13: a network failure (no status from Brevo) is also a 502 with a log line that has no message or email | FR13.13 | — (Phase 12) | unit |
+| U-229 | `emailDriver.test.js` | FR13.13: the capture driver records a contact message (no body) and the code lists still show only codes | FR13.13 | — (Phase 12) | unit |
+| U-230 | `emailDriver.test.js` | FR13.13: contactService.deliver goes through emailService.sendContact, and the brevo driver sends with Brevo | FR13.13 | — (Phase 12) | unit |
+| U-231 | `env-guards.test.js` | FR13.13: production refuses to start without CONTACT_INBOX_EMAIL, with a clear message | FR13.13 | — (Phase 12) | unit |
+| U-232 | `env-guards.test.js` | FR13.13: CONTACT_INBOX_EMAIL is split on commas, trimmed, lowercased and de-duplicated | FR13.13 | — (Phase 12) | unit |
+| U-233 | `env-guards.test.js` | FR13.13: an invalid address, or more than five, in CONTACT_INBOX_EMAIL stops the server from starting | FR13.13 | — (Phase 12) | unit |
+| U-234 | `env-guards.test.js` | FR13.13: CONTACT_INBOX_EMAIL is optional outside production | FR13.13 | — (Phase 12) | unit |
+| U-235 | `env-guards.test.js` | FR13.13: the old contact-provider key is no longer required, and one left in the environment is ignored | — (deployment safety, no SRS requirement) | — (Phase 12) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -444,6 +457,8 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-165 | `api-health-live.test.js` | D1: with storage failing, /health/live answers 200 with storage false while /health answers 503 | QA-3 | C1 (D1, Phase 11) | integration |
 | I-166 | `api-health-live.test.js` | D1: with storage failing, login and browsing still work | FR13.1, QA-3 | C1 (D1, Phase 11) | integration |
 | I-167 | `api-health-live.test.js` | D1: the health checks retry storage, and /health is ok once it works again | QA-3 | C1 (D1, Phase 11) | integration |
+| I-168 | `api-contact.test.js` | FR13.13: a signed-in message records exactly one contact email to every inbox address, with replies to the sender | FR13.13 | — (Phase 12) | integration |
+| I-169 | `api-contact.test.js` | FR13.13: a signed-out deletion request records one contact email marked verification pending | FR13.13 | — (Phase 12) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -578,6 +593,7 @@ a new route cannot be added without an access decision.
 | FU-92 | `utilsCoverage.test.js` | Utils: an expired video is kept for a player still using it, then released | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-93 | `utilsCoverage.test.js` | Utils: past the 250 MB budget the oldest videos are dropped first | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-94 | `utilsCoverage.test.js` | Utils: prefetchVideo downloads in the background and ignores failures | — (frontend helpers, no SRS requirement) | — | unit |
+| FU-95 | `dependencyFloors.test.js` | S1: react-router and react-router-dom are at or above 7.18.5 | — (deployment safety, no SRS requirement) | S1 (Phase 12) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -721,6 +737,7 @@ Drive upload`) and a row here.
 | S8, S10 | **Covered in Phase 9** (U-207–U-209, I-160–I-162, FU-43–FU-63, E-13–E-20). Every E2E test also runs under the CSP and fails on any violation (`e2e/support/test.js`). | 9 |
 | all | **Done in Phase 10.** `traceability.test.js` now fails if any FR13.1–FR13.13 or any checklist ID C1–C5, S1–S10, B1–B8 has no test (U-212). Also new: the docs-sync tests (U-210–U-211), the API client and utils tests (FU-79–FU-94, FI-46–FI-77), and E2E for every automatable line of the production checklist, plus the `@smoke` subset (E-25–E-31). | 10 |
 | C1 (D1 changed) | **Phase 11: the API on Coolify.** U-213–U-222 and I-163–I-167 (the request timeout, the container warning, the Dockerfile, `.dockerignore`, the Coolify guide, the CI jobs, and after verification `/health/live`: the container's check fails only without the database, and a storage failure no longer stops the API). The access matrix gained `GET /api/v1/health/live` (public). The built image itself is checked in CI by `deploy/scripts/check-docker-image.sh` (job "Docker image": runs as `node`, no tests or `.env` files or dev dependencies, bcrypt works, healthy against a real MongoDB, `requestTimeoutMs` 900000, healthy with storage failing while `/health` answers 503, graceful `docker stop`); it is a CI script, not a row here. Coolify and Traefik themselves are checked on the server: see `docs/phase-reports/PHASE-11.md`. | 11 |
+| FR13.13 (contact delivery) | **Phase 12: contact messages through Brevo.** U-223–U-235 and I-168–I-169: the email to the team inbox (escaped HTML, plain text, single-line subject capped at 200 characters, every `CONTACT_INBOX_EMAIL` address a recipient, reply-to the visitor), a Brevo failure as 502 `CONTACT_DELIVERY_FAILED` with a log line that holds neither the message nor the visitor's email, the capture driver's contact record, and the `CONTACT_INBOX_EMAIL` production guard. The existing contact suites now deliver through the capture driver too, so every contact test goes through `emailService.sendContact`. The Docker image check starts the image with `CONTACT_INBOX_EMAIL` set. | 12 |
 
 ## 8. Running the suites
 

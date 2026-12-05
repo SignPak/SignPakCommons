@@ -32,3 +32,19 @@ describe('dependency floors', () => {
     expect(problems).toEqual([])
   })
 })
+
+// Phase 12: react-router (through react-router-dom) had two high advisories up to 7.18.4.
+const ROUTER_FLOORS = [
+  { name: 'react-router', fixed: '7.18.5', advisories: 'GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj' },
+  { name: 'react-router-dom', fixed: '7.18.5', advisories: 'depends on react-router' },
+]
+
+describe('react-router floors', () => {
+  it('S1: react-router and react-router-dom are at or above 7.18.5', () => {
+    const problems = ROUTER_FLOORS
+      .map(({ name, fixed, advisories }) => ({ name, fixed, advisories, version: require(`${name}/package.json`).version }))
+      .filter(({ version, fixed }) => compareVersions(version, fixed) < 0)
+      .map(({ name, version, fixed, advisories }) => `${name} ${version} is below ${fixed} (${advisories})`)
+    expect(problems).toEqual([])
+  })
+})
