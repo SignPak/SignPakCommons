@@ -7,7 +7,7 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
-## Phase 12: contact messages through Brevo (1.0.18 / 1.0.18), 2026-12-05
+## Phase 12: contact messages through Brevo (1.0.18 / 1.0.19), 2026-12-05
 
 - Contact-form messages are now emailed through Brevo to the team inbox, `CONTACT_INBOX_EMAIL`
   (1 to 5 addresses, comma-separated, required in production), with replies going to the
@@ -23,6 +23,8 @@ Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never r
 - Delivery goes through the email driver seam (`emailService.sendContact`), so tests and the
   E2E server capture it like the codes. On Coolify: remove `WEB3FORMS_ACCESS_KEY` if present and
   add `CONTACT_INBOX_EMAIL`.
+- Frontend: react-router-dom 7.18.4 → 7.18.6 (react-router with it), for two high advisories
+  published during the phase (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj) that failed CI's audit.
 
 ## Phase 11: deployment on Coolify (1.0.17 / 1.0.18), 2026-11-24
 

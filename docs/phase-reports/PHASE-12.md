@@ -7,7 +7,7 @@
 | Phase | 12 – Send contact-form messages through Brevo instead of Web3Forms |
 | Branch | `feat/contact-via-brevo` (from `main` @ `7051690`, Phase 11 merged) |
 | Commits / PR | listed in the PR; a commit cannot contain its own hash |
-| Versions | backend `1.0.17 → 1.0.18`; frontend unchanged at `1.0.18` (no frontend change) |
+| Versions | backend `1.0.17 → 1.0.18`; frontend `1.0.18 → 1.0.19` (the react-router update below only) |
 
 ## Why
 
@@ -138,8 +138,28 @@ Run locally on the final code (Windows 11, Node 22, Docker Engine 29.9):
 
 CI runs the full gate (all jobs) on the PR; the result is in the PR.
 
+## CI's audit: react-router
+
+The first CI run on this PR failed the required "Dependency audit (high and above)" job. Two high
+advisories had been published for `react-router` up to 7.18.4 (GHSA-2rq8-3rm6-2w8f, a DoS in
+server-side rendering, and GHSA-qhgm-jj2j-75wj, prototype pollution in its turbo-stream
+deserializer); the site uses neither SSR nor React Router's data loading, but the audit is a
+required gate. Nothing in this phase caused it: `main` had the same versions. My local gate had
+audited only the backend, which is how I missed it before pushing.
+
+- `react-router-dom` `^7.9.0 → ^7.18.6`, with npm 10 and `--before=2026-11-21` (the newest
+  release at least two weeks old; 7.18.5 is the first fixed one). The lockfile changed only for
+  `react-router`, `react-router-dom` and their `set-cookie-parser` (2.7.2 → 2.7.3); both npm 10
+  and npm 11 accept it (`npm ci --dry-run`).
+- New FU-95 in `frontend/test/unit/dependencyFloors.test.js`: react-router and
+  react-router-dom at or above 7.18.5. It failed on 7.18.4 before the update.
+- Frontend gate after the update: lint clean; 219 tests passed; coverage above its floors
+  (lines 55.19%); build passes; main chunk 268.95 kB (limit 300 kB). `npm audit --omit=dev
+  --audit-level=high`: 0 vulnerabilities in frontend and e2e.
+- Full E2E after the update (`npm run e2e`, Chromium, Firefox, WebKit): 87 passed, 6 skipped (the Chromium-only cases, as before).
+
 ## Not changed
-- The frontend: the contact form calls the same endpoint with the same answers.
+- The contact form in the frontend: it calls the same endpoint with the same answers.
 - The E2E server still replaces `deliver` with a log line, so a test run sends nothing.
 - Brevo's 300 emails a day are shared by codes and contact messages. With the site-wide cap of
   25 general messages a day, plus deletion requests, this is far below the limit.

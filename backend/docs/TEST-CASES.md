@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 12** (backend 1.0.18, frontend 1.0.18):
+Counts as of **Phase 12** (backend 1.0.18, frontend 1.0.19):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
 | Unit (backend) | `backend/tests/unit/` | 41 | 235 |
 | Integration (backend) | `backend/tests/integration/` | 24 | 169 |
 | Security (backend) | `backend/tests/security/` | 8 | 82 |
-| Unit (frontend) | `frontend/test/unit/` | 18 | 94 |
+| Unit (frontend) | `frontend/test/unit/` | 18 | 95 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 124 |
 | End-to-end | `e2e/tests/` | 16 | 93 (31 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
-| **Total** | | **117** | **797** |
+| **Total** | | **117** | **798** |
 
 The backend security count is per-route: the access matrix produces one case per route (58
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -593,6 +593,7 @@ a new route cannot be added without an access decision.
 | FU-92 | `utilsCoverage.test.js` | Utils: an expired video is kept for a player still using it, then released | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-93 | `utilsCoverage.test.js` | Utils: past the 250 MB budget the oldest videos are dropped first | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-94 | `utilsCoverage.test.js` | Utils: prefetchVideo downloads in the background and ignores failures | — (frontend helpers, no SRS requirement) | — | unit |
+| FU-95 | `dependencyFloors.test.js` | S1: react-router and react-router-dom are at or above 7.18.5 | — (deployment safety, no SRS requirement) | S1 (Phase 12) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
