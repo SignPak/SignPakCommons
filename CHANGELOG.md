@@ -7,6 +7,23 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 12: contact messages through Brevo (1.0.18 / 1.0.18), 2026-12-05
+
+- Contact-form messages are now emailed through Brevo to the team inbox, `CONTACT_INBOX_EMAIL`
+  (1 to 5 addresses, comma-separated, required in production), with replies going to the
+  visitor. Web3Forms refuses server-side calls on its free plan, so in production every message
+  would have been saved but never delivered. Web3Forms is gone, with `WEB3FORMS_ACCESS_KEY`; an
+  old value left in the environment is ignored.
+- The email: every value from the visitor is HTML-escaped, the message keeps its line breaks,
+  a plain-text part goes with it, and the subject (same format as before) loses control
+  characters and is capped at 200 characters.
+- A Brevo failure answers 502 `CONTACT_DELIVERY_FAILED` as before (the message is not kept and
+  the quota is given back) and is logged with the topic and Brevo's status and code only, never
+  the message or the visitor's email.
+- Delivery goes through the email driver seam (`emailService.sendContact`), so tests and the
+  E2E server capture it like the codes. On Coolify: remove `WEB3FORMS_ACCESS_KEY` if present and
+  add `CONTACT_INBOX_EMAIL`.
+
 ## Phase 11: deployment on Coolify (1.0.17 / 1.0.18), 2026-11-24
 
 - **D1 changed:** the API runs on the team's Hostinger KVM-8 as a Coolify application built

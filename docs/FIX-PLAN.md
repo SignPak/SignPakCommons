@@ -121,7 +121,7 @@ The existing tests move into this layout in Phase 0:
 ### 4.3 Integration tests
 
 - **Backend:**
-  - HTTP requests against the real Express app, with MongoDB in memory, the local storage driver in a temp folder, a **fake Drive driver** (same interface as `googleDriveDriver`, keeps files in memory, can be told to fail), and fake Brevo/Web3Forms senders that record what they would have sent.
+  - HTTP requests against the real Express app, with MongoDB in memory, the local storage driver in a temp folder, a **fake Drive driver** (same interface as `googleDriveDriver`, keeps files in memory, can be told to fail), and fake Brevo senders that record what they would have sent.
   - Cover each route's success path, validation errors, 401/403/404/409/413/429 cases, and side effects (DB documents, stored files, emails "sent").
 - **Frontend:** render whole pages with the router and providers, with the API mocked by **MSW** (add `msw` as a dev dependency). Cover:
   - login/signup/verify/consent
@@ -379,7 +379,7 @@ Backend (`src/services/contactService.js` and new pieces):
    - **New routes:** `POST /api/v1/contact/:id/verify` with `{ code }`, and `POST /api/v1/contact/:id/resend` (60 s limit), both rate-limited.
    - **No account for that email:** the request stays `verified:false` and the admin page shows it as "manual check".
    - **Signed-in deletion request:** `verified:true` immediately.
-   - Forward the message to Web3Forms as now, with "(verification pending)" or "(verified)" in the subject.
+   - Forward the message as now (Phase 12: through Brevo to the team inbox), with "(verification pending)" or "(verified)" in the subject.
 
 Tests:
 - Unit: the contact schema, the code hashing and expiry, and the quota logic.

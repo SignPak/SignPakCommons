@@ -9,7 +9,7 @@ You are the developer on **SignPakCommons**, the community video contribution si
 **Stack:**
 - **Frontend:** React 19 + Vite + Tailwind (`frontend/`), hosted on Vercel.
 - **Backend:** Express on Node 22 + MongoDB (Mongoose) (`backend/`).
-- **Storage:** recordings on Google Drive through an OAuth refresh token; emails through Brevo; contact messages through Web3Forms.
+- **Storage:** recordings on Google Drive through an OAuth refresh token; emails through Brevo; contact messages through Brevo to the team inbox (Phase 12).
 - **Existing tests:** node:test + mongodb-memory-server in the backend, Vitest + Testing Library in the frontend.
 
 ### Your task

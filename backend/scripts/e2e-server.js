@@ -63,7 +63,7 @@ const [{ default: app }, { connectDb, disconnectDb }, { storageService }, { auth
     import('mongoose'),
   ])
 
-// Contact messages are saved as usual but never forwarded to Web3Forms from a test run.
+// Contact messages are saved as usual; the email to the team inbox is only logged from a test run.
 contactService.deliver = async ({ topic, verification }) => {
   console.log(`[e2e] contact message not forwarded: ${topic}${verification ? ` (${verification})` : ''}`)
 }

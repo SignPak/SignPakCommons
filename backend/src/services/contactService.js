@@ -9,7 +9,6 @@ import { logger } from '../utils/logger.js'
 import { generateOtp, hashOtp, matchesOtp } from '../utils/otp.js'
 import { auditService } from './auditService.js'
 import { emailService } from './email/index.js'
-import { sendContactWeb3Forms } from './external/sendContactWeb3Forms.js'
 
 export const DELETION_TOPIC = 'recording-deletion'
 const CODE_PURPOSE = 'deletion-request'
@@ -45,7 +44,9 @@ const senderKey = contactSenderKey
  * - nothing here ever blocks a device or IP (S4).
  */
 export const contactService = {
-  deliver: sendContactWeb3Forms,
+  // Phase 12: to the team inbox through the email driver (Brevo in production). A property, so
+  // scripts/e2e-server.js and the tests can replace it.
+  deliver: (args) => emailService.sendContact(args),
 
   async send({ topic, name, email, message }, { user, ip, deviceId }) {
     const normalizedEmail = email.trim().toLowerCase()
@@ -95,7 +96,7 @@ export const contactService = {
         email: normalizedEmail,
         topic: topicLabels[topic],
         message,
-        // Shown in the forwarded subject, so the team can tell which deletion requests are proven.
+        // Shown in the subject and body, so the team can tell which deletion requests are proven.
         verification: isDeletion ? (verified ? 'verified' : 'verification pending') : null,
       })
     } catch (error) {

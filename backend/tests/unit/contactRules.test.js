@@ -12,7 +12,7 @@ import { hashOtp } from '../../src/utils/otp.js'
 
 /**
  * The contact rules (FIX-PLAN section 0, S4, D4) with every repository, the email driver and
- * the Web3Forms call replaced, so each rule is checked on its own and no database is needed.
+ * the delivery to the team inbox replaced, so each rule is checked on its own and no database is needed.
  */
 
 const USER = { _id: 'user-1', email: 'sara@example.com' }

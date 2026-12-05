@@ -115,7 +115,7 @@ ENV_ARGS=(
   -e ADMIN_PASSWORD=Admin@12345
   -e BREVO_API_KEY=image-check-placeholder
   -e BREVO_SENDER_EMAIL=no-reply@signpak.tech
-  -e WEB3FORMS_ACCESS_KEY=image-check-placeholder
+  -e CONTACT_INBOX_EMAIL=team@signpak.tech
   -e ARCHIVE_STORAGE_DRIVER=local
 )
 

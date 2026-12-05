@@ -80,7 +80,7 @@ owning business policy.
 | Storage | `src/services/storage/` | Provide local and Google Drive implementations behind storage operations. |
 | Configuration | `src/config/` | Validate environment variables, manage DB connection, and define constants. |
 | OpenAPI | `src/docs/openapi.js` | Describe API operations and schemas used by Swagger UI and raw JSON. |
-| Email | `src/services/email/` | Driver seam for authentication codes: Brevo in production, in-memory capture in tests. |
+| Email | `src/services/email/` | Driver seam for outgoing mail (authentication codes, and contact-form messages to the team inbox since Phase 12): Brevo in production, in-memory capture in tests. |
 | Tests | `tests/unit/`, `tests/integration/`, `tests/security/`, `tests/support/` | Levels run separately; shared fixtures, the fake Drive driver and the router inventory live in `support/`. |
 | Documentation | `docs/` | Human-readable API, setup, architecture, and test references. |
 

@@ -40,8 +40,8 @@ You need:
 - Coolify installed on the KVM-8 and connected to the `SignPak/SignPakCommons` GitHub
   repository (a GitHub App source), with ports **80 and 443 reachable from the internet**;
 - admin access to the GitHub repository (for two Actions secrets);
-- the MongoDB Atlas connection string, the Brevo and Web3Forms keys, the Google OAuth client
-  and refresh token, and a strong admin password.
+- the MongoDB Atlas connection string, the Brevo API key, the team inbox address(es) for the
+  contact form, the Google OAuth client and refresh token, and a strong admin password.
 
 ## 1. DNS and email authentication
 
@@ -167,8 +167,12 @@ TRUST_PROXY=true
   front of `api.commons.signpak.tech`: that would be a second hop, and the logs, rate limits and IP
   restrictions would see Cloudflare's addresses.
 - Mark the secrets (`MONGODB_URI`, `JWT_SECRET`, `EMAIL_HASH_SECRET`, `ADMIN_PASSWORD`,
-  `BREVO_API_KEY`, `WEB3FORMS_ACCESS_KEY`, the Google OAuth values) as secret in Coolify. The
-  image never contains a `.env` file (`backend/.dockerignore`).
+  `BREVO_API_KEY`, the Google OAuth values) as secret in Coolify. The image never contains a
+  `.env` file (`backend/.dockerignore`).
+- **`CONTACT_INBOX_EMAIL`**: the team address(es) that receive contact-form messages,
+  comma-separated (1 to 5). They are sent through Brevo from `BREVO_SENDER_EMAIL`, so they count
+  toward the same 300 emails a day as the codes; replies go to the visitor. The server refuses to
+  start in production without it.
 - `UPLOAD_DIR=uploads` is the only place the container writes: temporary files on their way to
   Google Drive. Production stores everything in Drive, so no persistent volume is needed.
 - Every variable is explained in `backend/docs/setup.md`.

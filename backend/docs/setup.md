@@ -187,15 +187,15 @@ shared credentials.
 | `SUBMISSION_COOLDOWN_MS` | Set manually; default `30000` | Minimum delay between submissions for the same user and reference video. |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis database REST URL | Optional shared cache for public landing-page counts. Set together with `UPSTASH_REDIS_REST_TOKEN`. |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis database REST token; keep secret | Enables the public stats cache. Cached values expire after 12 hours; the API continues using MongoDB if Redis is unavailable. |
-| `WEB3FORMS_ACCESS_KEY` | Create an access key at Web3Forms | Required in production for contact-message delivery. |
+| `CONTACT_INBOX_EMAIL` | The team address(es), comma-separated, 1 to 5 | Required in production. Contact-form messages are emailed here through Brevo (with `BREVO_SENDER_EMAIL` as the sender); replies go to the visitor. Addresses are trimmed, lowercased and de-duplicated; an invalid one stops the server from starting. |
 | `CONTACT_DAILY_LIMIT` | Set manually; default `25` | Maximum successfully delivered messages per UTC day. |
 | `CONTACT_USER_DAILY_LIMIT` | Set manually; default `1` | Maximum contact messages per account per UTC day. |
 | `CONTACT_SENDER_DAILY_LIMIT` | Set manually; default `2` | Signed-out recording/data deletion requests allowed per IP address and per device each UTC day. A request over either limit gets 429; nothing is ever blocked (S4). |
 | `CONTACT_CODE_EMAILS_PER_DAY` | Set manually; default `5` | Deletion-request code emails sent to one address each UTC day, across all requests. Past it no code is sent, but the visitor sees the same answer as when one is (no account guessing). Each request also gets at most 5 codes in total. (S4) |
 | `E2E_TEST_HOOKS` | Leave unset outside the test environment; default `false` | Test-only. With `NODE_ENV=test`, mounts `GET /__test/emails` so the Playwright suite can read captured codes. The server refuses to start when this is set with `NODE_ENV=production`. |
 
-In production, `BREVO_API_KEY`, a valid `BREVO_SENDER_EMAIL`, and
-`WEB3FORMS_ACCESS_KEY` are required. The OTP, contact, and upload values above
+In production, `BREVO_API_KEY`, a valid `BREVO_SENDER_EMAIL` and
+`CONTACT_INBOX_EMAIL` are required. The OTP, contact, and upload values above
 have validated ranges; see `.env.example` for the development template.
 
 ## 6. Google Drive append-only archives

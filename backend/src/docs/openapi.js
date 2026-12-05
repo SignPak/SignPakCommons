@@ -690,10 +690,10 @@ export const openapi = {
       post: {
         tags: ['Contact'],
         summary: 'Send a contact message or recording/data deletion request',
-        description: 'General and partnership messages require a signed-in account and matching account email (403 otherwise; one per account per UTC day, 409 after that), and share a site-wide cap of CONTACT_DAILY_LIMIT per UTC day (429). The recording-deletion topic may be sent before or after account deletion, without signing in; it is exempt from the site-wide cap. Signed-out deletion requests are limited to CONTACT_SENDER_DAILY_LIMIT per IP and per device per UTC day (429) and are confirmed with a six-digit code emailed to the account, if one exists. Signed-in deletion requests are verified at once. None of these refusals restricts the device or IP. Recordings already used in a released model cannot be removed from that model.',
+        description: 'General and partnership messages require a signed-in account and matching account email (403 otherwise; one per account per UTC day, 409 after that), and share a site-wide cap of CONTACT_DAILY_LIMIT per UTC day (429). The recording-deletion topic may be sent before or after account deletion, without signing in; it is exempt from the site-wide cap. Signed-out deletion requests are limited to CONTACT_SENDER_DAILY_LIMIT per IP and per device per UTC day (429) and are confirmed with a six-digit code emailed to the account, if one exists. Signed-in deletion requests are verified at once. None of these refusals restricts the device or IP. Recordings already used in a released model cannot be removed from that model. The message is emailed through Brevo to the team inbox (CONTACT_INBOX_EMAIL), with replies going to the sender; if that fails the answer is 502 CONTACT_DELIVERY_FAILED, nothing is saved and the quota is given back.',
         security: [...userSecurity, {}],
         requestBody: { required: true, content: { 'application/json': { schema: ref('ContactInput') } } },
-        responses: { 201: jsonResponse('Message sent and saved to the admin inbox', ref('ContactReceipt')), 403: errorResponse, 409: errorResponse, 422: errorResponse, 429: errorResponse },
+        responses: { 201: jsonResponse('Message sent and saved to the admin inbox', ref('ContactReceipt')), 403: errorResponse, 409: errorResponse, 422: errorResponse, 429: errorResponse, 502: errorResponse },
       },
     },
     '/contact/{id}/verify': {

@@ -260,8 +260,10 @@ reading metadata from the configured storage driver.
 ## Contact, rate limits, and access restrictions
 
 `POST /api/v1/contact` takes `{ topic, name, email, message }`, where `topic` is
-`general`, `partnership` or `recording-deletion` (default `general`). Delivery uses
-Web3Forms and every delivered message is kept for the admin inbox. The rules
+`general`, `partnership` or `recording-deletion` (default `general`). The message is
+emailed through Brevo to the team inbox (`CONTACT_INBOX_EMAIL`, replies go to the sender),
+and every delivered message is kept for the admin inbox. If Brevo refuses it, the answer is
+502 `CONTACT_DELIVERY_FAILED`, nothing is kept and the quota is given back. The rules
 (FIX-PLAN section 0, S4 and D4):
 
 | Sender | Topics | Limits | Deletion request |

@@ -66,9 +66,13 @@ async function createApiContext() {
         return latestCapturedEmail(email, purpose)?.code
       },
     }
+    // Records what the contact service hands over, then delivers it the real way: through
+    // emailService.sendContact to the capture driver (Phase 12), so nothing leaves the process.
+    const deliverForReal = contactService.deliver
     contactService.deliver = async (payload) => {
       if (payload.message === 'Provider failure') throw new Error('provider unavailable')
       contactDeliveries.push(payload)
+      await deliverForReal(payload)
     }
 
     let memory

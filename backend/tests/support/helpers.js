@@ -19,6 +19,8 @@ Object.assign(process.env, {
   MAX_RECORDING_UPLOAD_MB: '5',
   // Short enough that the "cooldown elapses" test does not have to wait 30 real seconds.
   SUBMISSION_COOLDOWN_MS: '200',
+  // Phase 12: the team inbox for contact messages (the capture driver records it as the recipient).
+  CONTACT_INBOX_EMAIL: 'contact-team@signpak.test, contact-second@signpak.test',
 })
 
 export const webm = (size = 2000) => Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(size, 7)])

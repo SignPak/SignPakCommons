@@ -16,7 +16,7 @@ const PRODUCTION_ENV = {
   ADMIN_PASSWORD: 'Admin@12345',
   BREVO_API_KEY: 'brevo-key',
   BREVO_SENDER_EMAIL: 'auth@signpak.test',
-  WEB3FORMS_ACCESS_KEY: 'web3forms-key',
+  CONTACT_INBOX_EMAIL: 'team@signpak.test',
   EMAIL_HASH_SECRET: 'production-email-hash-secret-production-email-hash',
   TRUST_PROXY: 'true',
   COOKIE_SECURE: 'true',
@@ -127,4 +127,72 @@ test('S7: an entry in ADMIN_EMAILS that is not an email stops the server from st
   const result = loadAdminEmails({ ADMIN_EMAILS: 'nida@example.com, not-an-email' })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /ADMIN_EMAILS/)
+})
+
+/** env.CONTACT_INBOX_EMAIL from a child process, or the error. */
+function loadContactInbox(overrides, base = PRODUCTION_ENV) {
+  const script = 'const { env } = await import("./src/config/env.js"); console.log(JSON.stringify({ inbox: env.CONTACT_INBOX_EMAIL, web3forms: env.WEB3FORMS_ACCESS_KEY ?? null }))'
+  try {
+    const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...base, ...overrides },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return { status: 0, ...JSON.parse(stdout.trim()), stderr: '' }
+  } catch (error) {
+    return { status: error.status ?? 1, stderr: error.stderr ?? '' }
+  }
+}
+
+const { CONTACT_INBOX_EMAIL: _inbox, ...PRODUCTION_WITHOUT_INBOX } = PRODUCTION_ENV
+
+test('FR13.13: production refuses to start without CONTACT_INBOX_EMAIL, with a clear message', () => {
+  for (const missing of [PRODUCTION_WITHOUT_INBOX, { ...PRODUCTION_WITHOUT_INBOX, CONTACT_INBOX_EMAIL: '' }, { ...PRODUCTION_WITHOUT_INBOX, CONTACT_INBOX_EMAIL: ' , ' }]) {
+    const result = loadEnv(missing)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /CONTACT_INBOX_EMAIL: Required in production/)
+    assert.match(result.stderr, /contact-form messages/)
+  }
+})
+
+test('FR13.13: CONTACT_INBOX_EMAIL is split on commas, trimmed, lowercased and de-duplicated', () => {
+  const result = loadContactInbox({ CONTACT_INBOX_EMAIL: ' Team@SignPak.test, second@signpak.test,,TEAM@signpak.test ' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(result.inbox, ['team@signpak.test', 'second@signpak.test'])
+})
+
+test('FR13.13: an invalid address, or more than five, in CONTACT_INBOX_EMAIL stops the server from starting', () => {
+  const invalid = loadContactInbox({ CONTACT_INBOX_EMAIL: 'team@signpak.test, not-an-email' })
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /CONTACT_INBOX_EMAIL/)
+  assert.match(invalid.stderr, /valid email address/)
+
+  const six = Array.from({ length: 6 }, (_, index) => `team${index}@signpak.test`).join(',')
+  const tooMany = loadContactInbox({ CONTACT_INBOX_EMAIL: six })
+  assert.equal(tooMany.status, 1)
+  assert.match(tooMany.stderr, /CONTACT_INBOX_EMAIL/)
+  assert.match(tooMany.stderr, /at most 5/)
+
+  // Six entries that are five distinct addresses after de-duplication are fine.
+  const five = loadContactInbox({ CONTACT_INBOX_EMAIL: `${six.split(',').slice(0, 5).join(',')},TEAM0@signpak.test` })
+  assert.equal(five.status, 0, five.stderr)
+  assert.equal(five.inbox.length, 5)
+})
+
+test('FR13.13: CONTACT_INBOX_EMAIL is optional outside production', () => {
+  for (const NODE_ENV of ['development', 'test']) {
+    const result = loadContactInbox({ NODE_ENV }, PRODUCTION_WITHOUT_INBOX)
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(result.inbox, [])
+  }
+})
+
+test('FR13.13: the old contact-provider key is no longer required, and one left in the environment is ignored', () => {
+  // PRODUCTION_ENV has no WEB3FORMS_ACCESS_KEY: the first test in this file shows it starts.
+  assert.equal('WEB3FORMS_ACCESS_KEY' in PRODUCTION_ENV, false)
+  const leftover = loadContactInbox({ WEB3FORMS_ACCESS_KEY: 'old-web3forms-key' })
+  assert.equal(leftover.status, 0, leftover.stderr)
+  assert.equal(leftover.web3forms, null, 'the old key is not read')
+  assert.deepEqual(leftover.inbox, ['team@signpak.test'])
 })
