@@ -282,7 +282,8 @@ export const api = {
 
   videos: {
     async list() { return normalizeList(await request(apiRoutes.videos.list())) },
-    async create({ file, videoUrl, poster, title, categoryId, status, durationSec, width, height }) {
+    /** With `onProgress` (0-1), the form goes through XHR so the admin page can show "Uploading… n%". */
+    async create({ file, videoUrl, poster, title, categoryId, status, durationSec, width, height, onProgress }) {
       const body = new FormData()
       if (file) body.append('video', file)
       if (videoUrl) body.append('videoUrl', videoUrl)
@@ -294,7 +295,7 @@ export const api = {
       body.append('durationSec', String(durationSec || 0))
       body.append('width', String(width || 0))
       body.append('height', String(height || 0))
-      return normalize(await request(apiRoutes.videos.create(), { method: 'POST', body }))
+      return normalize(await (onProgress ? uploadWithProgress(apiRoutes.videos.create(), body, { onProgress }) : request(apiRoutes.videos.create(), { method: 'POST', body })))
     },
     async update(id, patch) { return normalize(await request(apiRoutes.videos.update(id), json('PATCH', patch))) },
     async remove(id) { await request(apiRoutes.videos.remove(id), { method: 'DELETE' }) },
@@ -302,14 +303,14 @@ export const api = {
 
   demoVideo: {
     async get() { return normalize(await request(apiRoutes.demoVideo.get())) },
-    async upload({ file, title, durationSec, width, height }) {
+    async upload({ file, title, durationSec, width, height, onProgress }) {
       const body = new FormData()
       body.append('video', file)
       body.append('title', title)
       body.append('durationSec', String(durationSec || 0))
       body.append('width', String(width || 0))
       body.append('height', String(height || 0))
-      return normalize(await request(apiRoutes.demoVideo.upload(), { method: 'POST', body }))
+      return normalize(await (onProgress ? uploadWithProgress(apiRoutes.demoVideo.upload(), body, { onProgress }) : request(apiRoutes.demoVideo.upload(), { method: 'POST', body })))
     },
     async remove() { await request(apiRoutes.demoVideo.remove(), { method: 'DELETE' }) },
   },

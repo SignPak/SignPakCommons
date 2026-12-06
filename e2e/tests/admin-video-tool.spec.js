@@ -64,8 +64,9 @@ test('S8: the admin video tool processes a clip with ffmpeg from /ffmpeg, under 
   await expect(page).not.toHaveURL(/\/login/)
 
   await page.goto('/admin/videos')
-  // The add-a-video form (the page also has the demo video's upload).
-  const form = page.locator('form', { has: page.getByRole('button', { name: 'Upload video' }) })
+  // The add-a-video form (the page also has the demo video's upload). Phase 13: found by its
+  // name, since its button now reads "Apply changes and upload" until the changes are applied.
+  const form = page.getByRole('form', { name: 'Add a base video' })
   const clip = await playableClip(page)
 
   if (!clip) {
@@ -79,7 +80,7 @@ test('S8: the admin video tool processes a clip with ffmpeg from /ffmpeg, under 
 
   await form.locator('label.upload-pick input[type="file"]').setInputFiles(clip.file)
   await expect(form.getByLabel('Remove sound')).toBeChecked()
-  await form.getByRole('button', { name: 'Apply changes' }).click()
+  await form.getByRole('button', { name: 'Apply changes', exact: true }).click()
   await expect(form.getByText('Ready to upload.')).toBeVisible({ timeout: 90_000 })
 
   // ffmpeg's core came from this site, and nothing from a CDN.

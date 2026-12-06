@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 12** (backend 1.0.18, frontend 1.0.19):
+Counts as of **Phase 13** (backend 1.0.18, frontend 1.0.20):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
 | Unit (backend) | `backend/tests/unit/` | 41 | 235 |
 | Integration (backend) | `backend/tests/integration/` | 24 | 169 |
 | Security (backend) | `backend/tests/security/` | 8 | 82 |
-| Unit (frontend) | `frontend/test/unit/` | 18 | 95 |
-| Integration (frontend) | `frontend/test/integration/` | 10 | 124 |
-| End-to-end | `e2e/tests/` | 16 | 93 (31 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
-| **Total** | | **117** | **798** |
+| Unit (frontend) | `frontend/test/unit/` | 19 | 106 |
+| Integration (frontend) | `frontend/test/integration/` | 10 | 125 |
+| End-to-end | `e2e/tests/` | 17 | 102 (34 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
+| **Total** | | **119** | **819** |
 
 The backend security count is per-route: the access matrix produces one case per route (58
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -594,6 +594,17 @@ a new route cannot be added without an access decision.
 | FU-93 | `utilsCoverage.test.js` | Utils: past the 250 MB budget the oldest videos are dropped first | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-94 | `utilsCoverage.test.js` | Utils: prefetchVideo downloads in the background and ignores failures | — (frontend helpers, no SRS requirement) | — | unit |
 | FU-95 | `dependencyFloors.test.js` | S1: react-router and react-router-dom are at or above 7.18.5 | — (deployment safety, no SRS requirement) | S1 (Phase 12) | unit |
+| FU-96 | `AdminUploadUx.test.jsx` | FR13.11: with “Remove sound” ticked, one click on “Apply changes and upload” processes the video, then uploads it | FR13.11 | — (Phase 13) | unit |
+| FU-97 | `AdminUploadUx.test.jsx` | FR13.11: the auto-generated poster can be ticked as soon as a file is chosen, and the frame comes from the processed video | FR13.11 | — (Phase 13) | unit |
+| FU-98 | `AdminUploadUx.test.jsx` | FR13.11: when no frame can be taken from the processed video, the form says so and keeps the file | FR13.11 | — (Phase 13) | unit |
+| FU-99 | `AdminUploadUx.test.jsx` | FR13.11: a processing failure shows the error in the form and keeps the chosen file | FR13.11 | — (Phase 13) | unit |
+| FU-100 | `AdminUploadUx.test.jsx` | FR13.11: “Apply changes” on its own still lets the admin preview first, then the button reads “Upload video” | FR13.11 | — (Phase 13) | unit |
+| FU-101 | `AdminUploadUx.test.jsx` | FR13.11: with nothing to process, the button reads “Upload video” and the original file is uploaded | FR13.11 | — (Phase 13) | unit |
+| FU-102 | `AdminUploadUx.test.jsx` | QA-20: each disabled control in “Add a base video” says why, next to it, through aria-describedby | QA-20 | — (Phase 13) | unit |
+| FU-103 | `AdminUploadUx.test.jsx` | QA-20: while an upload runs, the disabled controls point at the progress display | QA-20 | — (Phase 13) | unit |
+| FU-104 | `AdminUploadUx.test.jsx` | FR13.11: the demo video is processed and uploaded in one click, with one progress display | FR13.11 | — (Phase 13) | unit |
+| FU-105 | `AdminUploadUx.test.jsx` | QA-20: each disabled control in the demo upload says why, next to it, through aria-describedby | QA-20 | — (Phase 13) | unit |
+| FU-106 | `AdminUploadUx.test.jsx` | FR13.11: a demo processing failure shows the error in the form and keeps the chosen file | FR13.11 | — (Phase 13) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -678,6 +689,7 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-75 | `apiClient.test.js` | API client: a failed download names the status | — (API client, no SRS requirement) | — | integration |
 | FI-76 | `apiClient.test.js` | API client: notifications are per user, newest first, and can be marked read one by one or all at once | — (API client, no SRS requirement) | — | integration |
 | FI-77 | `apiClient.test.js` | API client: unreadable stored notifications read as none | — (API client, no SRS requirement) | — | integration |
+| FI-78 | `apiClient.test.js` | API client: a reference video and the demo video report upload progress when asked | FR13.11 | — (Phase 13) | integration |
 
 ## 6. End-to-end tests — `e2e/tests/`
 
@@ -717,6 +729,9 @@ API with an in-memory database.
 | E-29 | `smoke.spec.js` | Smoke: the landing page loads with the security headers | UI 3.1.1.3 | — | E2E |
 | E-30 | `smoke.spec.js` | Smoke: a contributor logs in and sees the library | FR13.1 | — | E2E |
 | E-31 | `smoke.spec.js` | Smoke: the profile shows the account, and logging out ends the session | FR13.1, SE-2 | — | E2E |
+| E-32 | `admin-upload-ux.spec.js` | FR13.11: one click on “Apply changes and upload” removes the sound, uploads the video and gives it an auto-generated poster | FR13.11 | — (Phase 13) | E2E |
+| E-33 | `admin-upload-ux.spec.js` | FR13.11: when the video cannot be processed, the form shows the error and keeps the chosen file | FR13.11 | — (Phase 13) | E2E |
+| E-34 | `admin-upload-ux.spec.js` | QA-20: each disabled control in “Add a base video” says why, next to it, through aria-describedby, with no serious axe problems | QA-20 | — (Phase 13) | E2E |
 
 ## 7. Gaps to close in later phases
 
@@ -738,6 +753,7 @@ Drive upload`) and a row here.
 | all | **Done in Phase 10.** `traceability.test.js` now fails if any FR13.1–FR13.13 or any checklist ID C1–C5, S1–S10, B1–B8 has no test (U-212). Also new: the docs-sync tests (U-210–U-211), the API client and utils tests (FU-79–FU-94, FI-46–FI-77), and E2E for every automatable line of the production checklist, plus the `@smoke` subset (E-25–E-31). | 10 |
 | C1 (D1 changed) | **Phase 11: the API on Coolify.** U-213–U-222 and I-163–I-167 (the request timeout, the container warning, the Dockerfile, `.dockerignore`, the Coolify guide, the CI jobs, and after verification `/health/live`: the container's check fails only without the database, and a storage failure no longer stops the API). The access matrix gained `GET /api/v1/health/live` (public). The built image itself is checked in CI by `deploy/scripts/check-docker-image.sh` (job "Docker image": runs as `node`, no tests or `.env` files or dev dependencies, bcrypt works, healthy against a real MongoDB, `requestTimeoutMs` 900000, healthy with storage failing while `/health` answers 503, graceful `docker stop`); it is a CI script, not a row here. Coolify and Traefik themselves are checked on the server: see `docs/phase-reports/PHASE-11.md`. | 11 |
 | FR13.13 (contact delivery) | **Phase 12: contact messages through Brevo.** U-223–U-235 and I-168–I-169: the email to the team inbox (escaped HTML, plain text, single-line subject capped at 200 characters, every `CONTACT_INBOX_EMAIL` address a recipient, reply-to the visitor), a Brevo failure as 502 `CONTACT_DELIVERY_FAILED` with a log line that holds neither the message nor the visitor's email, the capture driver's contact record, and the `CONTACT_INBOX_EMAIL` production guard. The existing contact suites now deliver through the capture driver too, so every contact test goes through `emailService.sendContact`. The Docker image check starts the image with `CONTACT_INBOX_EMAIL` set. | 12 |
+| FR13.11, QA-20 (admin uploads) | **Phase 13: the admin upload forms.** FU-96–FU-106, FI-78 and E-32–E-34: "Apply changes and upload" processes and uploads in one click with one progress display, the auto-poster checkbox works as soon as a file is chosen (frame from the processed video), every disabled control says why next to it through `aria-describedby`, and a processing failure is shown in the form with the file kept; the same for the demo-video upload. `admin-video-tool.spec.js` (E-17) now finds the form by its name and clicks "Apply changes" by its exact name, since the main button's label changes; what it checks is unchanged. | 13 |
 
 ## 8. Running the suites
 

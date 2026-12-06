@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import AdminDemoVideo from './AdminDemoVideo'
 import Field from '../../components/Field'
 import ResponsiveVideo from '../../components/ResponsiveVideo'
+import UploadProgress from '../../components/UploadProgress'
 import VideoPrep from '../../components/VideoPrep'
 import { Alert, Badge, Button, SectionHeading, VideoArtwork } from '../../components/ui'
 import { useLibrary } from '../../context/LibraryContext'
@@ -75,16 +76,27 @@ export default function AdminVideos() {
   </>
 }
 
+const AUTO_FRAME_LABEL = 'Use an auto-generated frame from this video as its poster'
+const FRAME_FAILED = 'A frame could not be generated from this video; choose a poster image instead.'
+
 function UploadPanel() {
   const { categories, addVideo } = useLibrary()
+  const prep = useRef(null)
   const [file, setFile] = useState(null)
   const [prepared, setPrepared] = useState(null) // { file, durationSec, width, height, poster } once muted/trimmed
+  const [changesPending, setChangesPending] = useState(true) // trim or remove sound still to apply
   const [posterFile, setPosterFile] = useState(null)
   const [useAutoFrame, setUseAutoFrame] = useState(false)
   const [sourceType, setSourceType] = useState('upload')
   const [form, setForm] = useState({ title: '', categoryId: '', status: 'published' })
-  const [busy, setBusy] = useState(false)
+  const [phase, setPhase] = useState(null) // null | { step: 'processing' | 'uploading', progress: 0-1 }
   const [message, setMessage] = useState(null)
+  const statusId = useId()
+  const buttonReasonId = useId()
+  const autoFrameReasonId = useId()
+  const busy = phase !== null
+  const usingUrl = sourceType === 'url'
+  const frameFailed = Boolean(prepared && !prepared.poster)
   const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
 
   const clear = () => { setFile(null); setPrepared(null); setPosterFile(null); setUseAutoFrame(false) }
@@ -132,39 +144,72 @@ function UploadPanel() {
     setMessage(null)
   }
 
+  // Phase 13: why the main button is disabled, shown right after it (empty when it is enabled).
+  const buttonReason = usingUrl
+    ? (!form.videoUrl?.trim() ? 'Enter a direct HTTPS video URL first.' : !posterFile ? 'Choose a poster image first.' : '')
+    : (!file ? 'Choose a video file first.'
+      : posterFile || useAutoFrame ? ''
+        : frameFailed ? 'Choose a poster image first.'
+          : `Choose a poster image, or tick “${AUTO_FRAME_LABEL}”.`)
+  const autoFrameReason = !file ? 'Choose a video file first.' : frameFailed ? FRAME_FAILED : ''
+  const frameMissing = () => {
+    setUseAutoFrame(false)
+    setMessage({ tone: 'error', text: 'A frame could not be generated. Choose a poster image instead.' })
+  }
+
   const submit = async (event) => {
     event.preventDefault()
-    const usingUrl = sourceType === 'url'
     if (usingUrl && !(form.videoUrl || '').trim()) { setMessage({ tone: 'error', text: 'Enter a direct HTTPS video URL.' }); return }
     if (!usingUrl && !file) { setMessage({ tone: 'error', text: 'Choose a video to upload first.' }); return }
-    if (!usingUrl && !prepared) { setMessage({ tone: 'error', text: 'Review the video and choose “Apply changes” first.' }); return }
     if (!posterFile && (usingUrl || !useAutoFrame)) { setMessage({ tone: 'error', text: 'Choose a poster image before adding this video.' }); return }
-    if (!usingUrl && useAutoFrame && !prepared.poster) { setMessage({ tone: 'error', text: 'A frame could not be generated. Choose a poster image instead.' }); return }
+    if (!usingUrl && useAutoFrame && frameFailed) { frameMissing(); return }
     if (!form.title.trim()) { setMessage({ tone: 'error', text: 'Give the video a title.' }); return }
-    setBusy(true)
+    setMessage(null)
+
+    // Phase 13: changes not applied yet are applied now, with the same processing as "Apply changes".
+    let ready = usingUrl ? null : prepared
+    if (!usingUrl && !ready) {
+      if (!prep.current) { setMessage({ tone: 'error', text: 'Review the video and choose “Apply changes” first.' }); return }
+      setPhase({ step: 'processing', progress: 0 })
+      try {
+        ready = await prep.current.prepare({ onProgress: (progress) => setPhase({ step: 'processing', progress }) })
+      } catch (error) {
+        setPhase(null)
+        setMessage({ tone: 'error', text: error.message }) // the file stays chosen
+        return
+      }
+      if (useAutoFrame && !ready.poster) { setPhase(null); frameMissing(); return }
+    }
+
+    setPhase({ step: 'uploading', progress: 0 })
     try {
       await addVideo({
         ...form,
         videoUrl: usingUrl ? form.videoUrl.trim() : '',
-        file: usingUrl ? null : prepared.file,
-        durationSec: prepared?.durationSec || 0,
-        width: prepared?.width || 0,
-        height: prepared?.height || 0,
-        poster: posterFile || (!usingUrl ? prepared?.poster : null),
+        file: usingUrl ? null : ready.file,
+        durationSec: ready?.durationSec || 0,
+        width: ready?.width || 0,
+        height: ready?.height || 0,
+        poster: posterFile || (!usingUrl ? ready?.poster : null),
+        onProgress: (progress) => setPhase({ step: 'uploading', progress }),
       })
       setMessage({ tone: 'success', text: `“${form.title.trim()}” added${form.status === 'published' && form.categoryId ? ' and live for contributors.' : '. Assign a category and publish it to make it visible.'}` })
       clear()
       setForm({ title: '', categoryId: '', status: 'published' })
     } catch (error) {
       setMessage({ tone: 'error', text: error?.message || 'The upload failed. Check that your browser has storage space and try again.' })
-    } finally { setBusy(false) }
+    } finally { setPhase(null) }
   }
+
+  const buttonLabel = usingUrl ? 'Add video URL' : file && !prepared && changesPending ? 'Apply changes and upload' : 'Upload video'
+  const posterDisabled = busy || (!usingUrl && useAutoFrame)
+  const autoFrameDisabled = busy || Boolean(autoFrameReason)
 
   return <section className="panel">
     <SectionHeading eyebrow="Add a base video" title="Upload or link a video." />
-    <form className="upload" onSubmit={submit} noValidate>
+    <form className="upload" onSubmit={submit} noValidate aria-label="Add a base video">
       <div className="upload-drop">
-        {sourceType === 'url'
+        {usingUrl
           ? <div className="upload-fields">
             <Field
               label="Direct HTTPS video URL"
@@ -178,13 +223,13 @@ function UploadPanel() {
           </div>
           : file
           ? <>
-            <VideoPrep key={`${file.name}-${file.size}-${file.lastModified}`} file={file} label="the selected video" onReady={setPrepared} onReset={() => setPrepared(null)} />
-            <p className="upload-file"><b>{file.name}</b> · {formatBytes(file.size)} <label className="link-accent">Change<input type="file" accept="video/*" className="sr-only" onChange={pick} /></label></p>
+            <VideoPrep ref={prep} key={`${file.name}-${file.size}-${file.lastModified}`} file={file} label="the selected video" onReady={setPrepared} onReset={() => setPrepared(null)} onPendingChange={setChangesPending} progressId={statusId} />
+            <p className="upload-file"><b>{file.name}</b> · {formatBytes(file.size)} <label className="link-accent">Change<input type="file" accept="video/*" className="sr-only" onChange={pick} disabled={busy} aria-describedby={busy ? statusId : undefined} /></label></p>
           </>
           : <label className="upload-pick"><span className="display display-sm">Choose a video</span><span>MP4, WebM or MOV, in any shape: phone portrait or landscape.</span><input type="file" accept="video/*" className="sr-only" onChange={pick} /></label>}
       </div>
       <div className="upload-fields">
-        <Field as="select" label="Video source" value={sourceType} onChange={(event) => {
+        <Field as="select" label="Video source" value={sourceType} disabled={busy} aria-describedby={busy ? statusId : undefined} onChange={(event) => {
           const nextSource = event.target.value
           setSourceType(nextSource)
           setMessage(null)
@@ -202,20 +247,35 @@ function UploadPanel() {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={pickPoster}
-          disabled={busy || (sourceType === 'upload' && useAutoFrame)}
+          disabled={posterDisabled}
+          hint={!busy && !usingUrl && useAutoFrame ? 'Untick “Use an auto-generated frame” to choose your own image.' : undefined}
+          {...(busy ? { 'aria-describedby': statusId } : {})}
         />
         {posterFile && <p className="field-hint field-wide">Selected poster: {posterFile.name}</p>}
-        {sourceType === 'upload' && <>
+        {!usingUrl && <>
           <label className="toggle field-wide">
-            <span>Use an auto-generated frame from this video as its poster</span>
-            <input type="checkbox" checked={useAutoFrame} onChange={toggleAutoFrame} disabled={busy || !prepared?.poster} />
+            <span>{AUTO_FRAME_LABEL}</span>
+            <input
+              type="checkbox"
+              checked={useAutoFrame}
+              onChange={toggleAutoFrame}
+              disabled={autoFrameDisabled}
+              aria-describedby={busy ? statusId : autoFrameReason ? autoFrameReasonId : undefined}
+            />
           </label>
-          {prepared && !prepared.poster && <p className="field-hint field-wide">A frame could not be generated from this video; choose a poster image instead.</p>}
+          {!busy && autoFrameReason && <p id={autoFrameReasonId} className="field-hint field-wide">{autoFrameReason}</p>}
         </>}
-        <p className="field-hint field-wide">{sourceType === 'url' ? 'Poster images are uploaded to the configured storage provider (Google Drive when STORAGE_DRIVER=gdrive).' : 'Choose a poster image above or use a frame from the uploaded video.'}</p>
+        <p className="field-hint field-wide">{usingUrl ? 'Poster images are uploaded to the configured storage provider (Google Drive when STORAGE_DRIVER=gdrive).' : 'Choose a poster image above or use a frame from the video. A ticked frame is taken from the video after your changes are applied.'}</p>
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
-        <Button type="submit" block disabled={busy || (sourceType === 'upload' && !prepared) || (sourceType === 'url' && !form.videoUrl?.trim()) || (!posterFile && !(sourceType === 'upload' && useAutoFrame))}>{busy ? 'Saving…' : sourceType === 'url' ? 'Add video URL' : 'Upload video'}</Button>
-        {sourceType === 'upload' && !prepared && <p className="field-hint">{file ? 'Remove sound, trim if needed, then choose “Apply changes” to enable the upload.' : 'Select a file to enable the upload action.'}</p>}
+        <Button
+          type="submit"
+          block
+          disabled={busy || Boolean(buttonReason)}
+          aria-describedby={busy ? statusId : buttonReason ? buttonReasonId : undefined}
+        >{buttonLabel}</Button>
+        {busy
+          ? <UploadProgress id={statusId} phase={phase} />
+          : buttonReason && <p id={buttonReasonId} className="field-hint field-wide">{buttonReason}</p>}
       </div>
     </form>
   </section>

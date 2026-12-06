@@ -337,6 +337,31 @@ describe('API client: uploads', () => {
       during.abort()
       await expect(pending).rejects.toMatchObject({ name: 'AbortError', message: 'Upload cancelled.' })
     })
+
+    it('API client: a reference video and the demo video report upload progress when asked', async () => {
+      // Phase 13: the admin forms show "Uploading… n%", so these two uploads also go through XHR
+      // when given onProgress (without it they still use fetch, as the tests above show).
+      const onProgress = vi.fn()
+      const file = new File(['video'], 'clip.webm', { type: 'video/webm' })
+      const created = api.videos.create({ file, poster: 'data:image/jpeg;base64,/9j/', title: 'Hello', categoryId: 'c1', status: 'draft', durationSec: 3, width: 640, height: 360, onProgress })
+      await vi.waitFor(() => expect(FakeXhr.last?.url).toBe('/api/v1/videos'))
+      const videoXhr = FakeXhr.last
+      expect(videoXhr).toMatchObject({ method: 'POST', withCredentials: true })
+      expect(formFields(videoXhr.body)).toEqual({ video: 'file:clip.webm', poster: 'file:poster.jpg', title: 'Hello', categoryId: 'c1', status: 'draft', durationSec: '3', width: '640', height: '360' })
+      videoXhr.upload.onprogress({ lengthComputable: true, loaded: 3, total: 4 })
+      videoXhr.respond(201, { data: { id: 'v1', videoUrl: '/api/v1/videos/v1/file' } })
+      await expect(created).resolves.toMatchObject({ id: 'v1' })
+      expect(onProgress).toHaveBeenCalledWith(0.75)
+
+      const demo = api.demoVideo.upload({ file: new File(['v'], 'demo.mp4'), title: 'How it works', durationSec: 20, onProgress })
+      const demoXhr = FakeXhr.last
+      expect(demoXhr).toMatchObject({ method: 'POST', url: '/api/v1/demo-video', withCredentials: true })
+      expect(formFields(demoXhr.body)).toEqual({ video: 'file:demo.mp4', title: 'How it works', durationSec: '20', width: '0', height: '0' })
+      demoXhr.upload.onprogress({ lengthComputable: true, loaded: 1, total: 4 })
+      demoXhr.respond(413, { error: { code: 'PAYLOAD_TOO_LARGE', message: 'That file is too large.' } })
+      await expect(demo).rejects.toMatchObject({ message: 'That file is too large.', status: 413 })
+      expect(onProgress).toHaveBeenLastCalledWith(0.25)
+    })
   })
 })
 
