@@ -7,6 +7,30 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 13: admin upload forms say why "Upload" is disabled (1.0.18 / 1.0.20), 2026-12-06
+
+- Found in the live check: on Admin → Videos, with a file chosen and "Remove sound" ticked (the
+  default), "Upload video" and the auto-poster checkbox stayed disabled until "Apply changes"
+  was clicked, and one line of small text under the button was the only hint.
+- "Add a base video": while trim or remove sound is still to be applied, the main button reads
+  **"Apply changes and upload"** and does both in one click, with one progress display
+  ("Processing… n%", then "Uploading… n%"). "Apply changes" stays for anyone who wants to
+  preview first; with nothing to apply the button reads "Upload video".
+- The auto-generated-poster checkbox can be ticked as soon as a video file is chosen; the frame
+  is taken from the processed video at upload time (the same frame as after "Apply changes").
+- Every disabled control says why right next to it ("Choose a video file first.", "Choose a
+  poster image, or tick …", "Untick … to choose your own image.", "Enter a direct HTTPS video
+  URL first."), linked with `aria-describedby`; while an upload runs, the controls point at the
+  progress display.
+- A processing failure is shown in the form, next to the button, and the chosen file stays; the
+  button is usable again. A frame that cannot be taken is reported the same way.
+- The demo-video upload (same page) works the same way ("Give the demo video a title first.").
+- The editor's own "Use the video as it is" button is no longer disabled while the video's
+  length is unknown (it was, with no reason, and never came back for a clip whose length the
+  browser cannot read).
+- Frontend only: no backend, upload-limit or processing change. The two uploads report
+  progress through XHR, as recordings already did.
+
 ## Phase 12: contact messages through Brevo (1.0.18 / 1.0.19), 2026-12-05
 
 - Contact-form messages are now emailed through Brevo to the team inbox, `CONTACT_INBOX_EMAIL`
