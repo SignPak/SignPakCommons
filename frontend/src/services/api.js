@@ -119,6 +119,10 @@ function uploadWithProgress(path, body, { onProgress, signal } = {}) {
   })
 }
 
+const VIDEO_EXTENSIONS = { 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'video/webm': '.webm' }
+/** The name an uploaded video file is sent under: the contributor's own file name stays on their device. */
+const genericVideoName = (type) => `video${VIDEO_EXTENSIONS[type] ?? '.mp4'}`
+
 const json = (method, body) => ({ method, body: JSON.stringify(body) })
 const normalizeList = (items) => (items || []).map(normalize)
 const PUBLIC_STATS_CACHE_KEY = `${PREFIX}public-stats`
@@ -367,6 +371,21 @@ export const api = {
       body.append('mirrored', String(Boolean(mirrored)))
       body.append('duration', String(duration))
       return normalize(await uploadWithProgress(apiRoutes.submissions.create(), body, { onProgress, signal }))
+    },
+    /**
+     * Phase 14: an uploaded video file instead of a recording, with upload progress (0-1). The
+     * declaration goes first; the file is sent under a generic name, never its own. Without
+     * trimEnd (the browser could not read the file) the server keeps the whole video.
+     */
+    async uploadFile({ file, videoId, selfRecorded, trimStart = 0, trimEnd, mirrored, onProgress, signal }) {
+      const body = new FormData()
+      body.append('selfRecorded', String(selfRecorded === true))
+      body.append('videoId', videoId)
+      body.append('trimStart', String(trimStart))
+      if (Number.isFinite(trimEnd)) body.append('trimEnd', String(trimEnd))
+      body.append('mirrored', String(Boolean(mirrored)))
+      body.append('video', file, genericVideoName(file.type))
+      return normalize(await uploadWithProgress(apiRoutes.submissions.file(), body, { onProgress, signal }))
     },
     async create({ recording, videoId, trimStart, trimEnd, mirrored, duration }) {
       const body = new FormData()

@@ -68,12 +68,13 @@ test('B5: an admin downloads the CSV export, and its rows match the submissions 
 
   expect(text.charCodeAt(0)).toBe(0xfeff)
   const [header, ...lines] = text.slice(1).trimEnd().split('\r\n').map((line) => line.split(','))
-  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver'])
+  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source'])
   const rows = lines.map((line) => Object.fromEntries(header.map((name, i) => [name, line[i]])))
   expect(rows.map((row) => row.submissionId).sort()).toEqual(made.map((item) => item.id).sort())
   for (const item of made) {
     const row = rows.find((candidate) => candidate.submissionId === item.id)
-    expect(row).toMatchObject({ videoId: item.videoId, categoryLabel, trimStart: item.trimStart, trimEnd: item.trimEnd, mirrored: item.mirrored })
+    // Phase 14: the last column says how it was made; these are recordings, so 'camera'.
+    expect(row).toMatchObject({ videoId: item.videoId, categoryLabel, trimStart: item.trimStart, trimEnd: item.trimEnd, mirrored: item.mirrored, source: 'camera' })
     expect(row.driveFileId).toBeTruthy()
   }
   expect(text).not.toContain('@')

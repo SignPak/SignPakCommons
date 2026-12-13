@@ -338,6 +338,32 @@ describe('API client: uploads', () => {
       await expect(pending).rejects.toMatchObject({ name: 'AbortError', message: 'Upload cancelled.' })
     })
 
+    it('API client: an uploaded video file goes to /submissions/file with the declaration first and a generic file name', async () => {
+      // Phase 14: the contributor's own file name never leaves the device.
+      const onProgress = vi.fn()
+      const file = new File(['video'], 'Sara at the beach.MOV', { type: 'video/quicktime' })
+      const pending = api.submissions.uploadFile({ file, videoId: 'v1', selfRecorded: true, trimStart: 1, trimEnd: 6.5, mirrored: true, onProgress })
+      const xhr = FakeXhr.last
+      expect(xhr).toMatchObject({ method: 'POST', url: '/api/v1/submissions/file', withCredentials: true })
+      expect(Object.keys(formFields(xhr.body))[0]).toBe('selfRecorded')
+      expect(formFields(xhr.body)).toEqual({ selfRecorded: 'true', videoId: 'v1', trimStart: '1', trimEnd: '6.5', mirrored: 'true', video: 'file:video.mov' })
+      xhr.upload.onprogress({ lengthComputable: true, loaded: 10, total: 10 })
+      expect(onProgress).toHaveBeenCalledWith(1)
+      xhr.respond(201, { data: { id: 's9', source: 'upload', submittedAt: '2026-01-01T00:00:00.000Z' } })
+      await expect(pending).resolves.toMatchObject({ id: 's9', source: 'upload' })
+
+      // A file the browser could not read goes up whole: no trimEnd, and the server keeps it all.
+      const whole = api.submissions.uploadFile({ file: new File(['v'], 'x.mp4', { type: 'video/mp4' }), videoId: 'v1', selfRecorded: true })
+      expect(formFields(FakeXhr.last.body)).toEqual({ selfRecorded: 'true', videoId: 'v1', trimStart: '0', mirrored: 'false', video: 'file:video.mp4' })
+      FakeXhr.last.respond(201, { data: { id: 's10' } })
+      await whole
+      // Without the declaration the API client sends false, which the server refuses.
+      const undeclared = api.submissions.uploadFile({ file, videoId: 'v1' })
+      expect(formFields(FakeXhr.last.body).selfRecorded).toBe('false')
+      FakeXhr.last.respond(422, { error: { code: 'VALIDATION_ERROR', message: 'Some fields need attention.', fields: { selfRecorded: 'Confirm…' } } })
+      await expect(undeclared).rejects.toMatchObject({ status: 422, fields: { selfRecorded: 'Confirm…' } })
+    })
+
     it('API client: a reference video and the demo video report upload progress when asked', async () => {
       // Phase 13: the admin forms show "Uploading… n%", so these two uploads also go through XHR
       // when given onProgress (without it they still use fetch, as the tests above show).

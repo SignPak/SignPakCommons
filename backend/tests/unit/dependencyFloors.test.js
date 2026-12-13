@@ -12,6 +12,9 @@ const require = createRequire(import.meta.url)
 
 const FLOORS = [
   { name: 'mongoose', fixed: '7.8.13', advisories: 'GHSA-gg4r-jv3p-qx3c, GHSA-8332-j7wj-wjw4, GHSA-wr5m-5jph-8m96, GHSA-6972-9mcm-vhwj' },
+  // Phase 14: SRV records could redirect mongodb+srv:// traffic (Atlas); fixed only in driver
+  // 7.8.0, which only mongoose 9.12+ uses.
+  { name: 'mongoose', fixed: '9.12.0', advisories: 'GHSA-qmhq-mh7j-xr7c (through the mongodb driver)' },
   { name: 'multer', fixed: '2.5.0', advisories: 'GHSA-q7qp-rjg7-q26m' },
   { name: 'zod', fixed: '4.6.6', advisories: 'GHSA-mrhx-c7xc-m3w5' },
   { name: 'body-parser', fixed: '1.20.9', advisories: 'GHSA-27r3-jxmh-p828' },

@@ -26,22 +26,22 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 13** (backend 1.0.18, frontend 1.0.20):
+Counts as of **Phase 14** (backend 1.0.19, frontend 1.0.21):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 41 | 235 |
-| Integration (backend) | `backend/tests/integration/` | 24 | 169 |
-| Security (backend) | `backend/tests/security/` | 8 | 82 |
-| Unit (frontend) | `frontend/test/unit/` | 19 | 106 |
-| Integration (frontend) | `frontend/test/integration/` | 10 | 125 |
-| End-to-end | `e2e/tests/` | 17 | 102 (34 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
-| **Total** | | **119** | **819** |
+| Unit (backend) | `backend/tests/unit/` | 42 | 255 |
+| Integration (backend) | `backend/tests/integration/` | 25 | 179 |
+| Security (backend) | `backend/tests/security/` | 9 | 87 |
+| Unit (frontend) | `frontend/test/unit/` | 21 | 124 |
+| Integration (frontend) | `frontend/test/integration/` | 10 | 126 |
+| End-to-end | `e2e/tests/` | 18 | 108 (36 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
+| **Total** | | **125** | **879** |
 
-The backend security count is per-route: the access matrix produces one case per route (58
+The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
 three, the listen-address suite two, the upload-type suite three, the contact-verification
-suite four, the admin-deletion suite two and the JWT suite six. Frontend cases count each `it.each` row separately.
+suite four, the admin-deletion suite two, the JWT suite six and the file-upload suite four (Phase 14). Frontend cases count each `it.each` row separately.
 
 ## 1. Backend unit tests — `backend/tests/unit/`
 
@@ -260,7 +260,7 @@ suite four, the admin-deletion suite two and the JWT suite six. Frontend cases c
 | U-211 | `docsSync.test.js` | Docs: every environment variable is in .env.example, .env.production.example and setup.md | — (documentation, no SRS requirement) | — | unit |
 | U-212 | `traceability.test.js` | every FR13.x requirement and every checklist ID has at least one test | — (test infrastructure, no SRS requirement) | — | unit |
 | U-213 | `httpServer.test.js` | D1: the server gets REQUEST_TIMEOUT_MS as requestTimeout; headersTimeout and keepAliveTimeout keep Node's defaults | FR13.8 | C1 (D1, Phase 11) | unit |
-| U-214 | `httpServer.test.js` | D1: REQUEST_TIMEOUT_MS defaults to 15 minutes, takes a value, and refuses 0, text and values under 60 s | FR13.8 | C1 (D1, Phase 11) | unit |
+| U-214 | `httpServer.test.js` | D1: REQUEST_TIMEOUT_MS defaults to 30 minutes, takes a value, and refuses 0, text and values under 60 s | FR13.8 | C1 (D1, Phase 11) | unit |
 | U-215 | `startupChecks.test.js` | D1: in a container, a loopback HOST in production is warned about | — (deployment safety, no SRS requirement) | C1, S3 (D1, Phase 11) | unit |
 | U-216 | `deployConfig.test.js` | D1: the Dockerfile builds a slim production image of Node 22 that runs as the node user | QA-3 | C1 (D1, Phase 11) | unit |
 | U-217 | `deployConfig.test.js` | D1: .dockerignore sends only the app: no tests, .env files, node_modules, coverage, uploads or scripts | — (deployment safety, no SRS requirement) | C1 (D1, Phase 11) | unit |
@@ -282,6 +282,26 @@ suite four, the admin-deletion suite two and the JWT suite six. Frontend cases c
 | U-233 | `env-guards.test.js` | FR13.13: an invalid address, or more than five, in CONTACT_INBOX_EMAIL stops the server from starting | FR13.13 | — (Phase 12) | unit |
 | U-234 | `env-guards.test.js` | FR13.13: CONTACT_INBOX_EMAIL is optional outside production | FR13.13 | — (Phase 12) | unit |
 | U-235 | `env-guards.test.js` | FR13.13: the old contact-provider key is no longer required, and one left in the environment is ignored | — (deployment safety, no SRS requirement) | — (Phase 12) | unit |
+| U-236 | `videoProcessing.test.js` | FR13.8: the conversion drops all audio, strips all metadata and encodes H.264 yuv420p with faststart | FR13.8 | — (Phase 14) | unit |
+| U-237 | `videoProcessing.test.js` | FR13.8: ffmpeg is limited to two threads and runs with stdin closed | FR13.8 | — (Phase 14) | unit |
+| U-238 | `videoProcessing.test.js` | FR13.8: the short side becomes 720 (portrait stays portrait), never upscaled, with even sides | FR13.8 | — (Phase 14) | unit |
+| U-239 | `videoProcessing.test.js` | FR13.8: ffprobe is asked for JSON streams and format only | FR13.8 | — (Phase 14) | unit |
+| U-240 | `videoProcessing.test.js` | FR13.8: a phone video rotated 90° reads as portrait, with its probed duration and audio | FR13.8 | — (Phase 14) | unit |
+| U-241 | `videoProcessing.test.js` | SE-10: a file without a video stream, or without a readable length, is refused with 422 | SE-10 | — (Phase 14) | unit |
+| U-242 | `videoProcessing.test.js` | SE-10: ffprobe failing on the file (not a video at all) is a 422, not a server error | SE-10 | — (Phase 14) | unit |
+| U-243 | `videoProcessing.test.js` | FR13.8: the tools run from an argument array, never through a shell | FR13.8 | — (Phase 14) | unit |
+| U-244 | `videoProcessing.test.js` | FR13.8: a tool that runs past its time limit is killed (SIGKILL) and the request gets a clear 422 | FR13.8 | — (Phase 14) | unit |
+| U-245 | `videoProcessing.test.js` | FR13.8: cancelling (the client went away) kills the tool | FR13.8 | — (Phase 14) | unit |
+| U-246 | `videoProcessing.test.js` | FR13.8: a missing ffmpeg binary is a 503 that says uploads are unavailable, not a crash | FR13.8 | — (Phase 14) | unit |
+| U-247 | `videoProcessing.test.js` | FR13.8: one conversion at a time by default; the next waits, and a long queue answers 503 | FR13.8 | — (Phase 14) | unit |
+| U-248 | `videoProcessing.test.js` | FR13.8: two may run at once when configured, and a failed task frees its slot | FR13.8 | — (Phase 14) | unit |
+| U-249 | `videoProcessing.test.js` | FR13.8: a request cancelled while it waits leaves the queue and never runs | FR13.8 | — (Phase 14) | unit |
+| U-250 | `videoProcessing.test.js` | FR13.8: after a successful conversion the converted file is handed over, then deleted | FR13.8 | — (Phase 14) | unit |
+| U-251 | `videoProcessing.test.js` | FR13.8: when storing fails, or ffmpeg fails, no temporary file is left | FR13.8 | — (Phase 14) | unit |
+| U-252 | `videoProcessing.test.js` | FR13.8: when the request is cancelled mid-conversion, ffmpeg is killed and no temporary file is left | FR13.8 | — (Phase 14) | unit |
+| U-253 | `deployConfig.test.js` | FR13.8: the runtime image installs ffmpeg and ffprobe from Debian, without recommended packages, and cleans the apt lists | FR13.8 | — (Phase 14) | unit |
+| U-254 | `env-guards.test.js` | FR13.7: MAX_FILE_UPLOAD_MB defaults to 300 and the camera limit stays at 100; a bad value stops the server | FR13.7 | — (Phase 14) | unit |
+| U-255 | `env-guards.test.js` | FR13.8: TRANSCODE_CONCURRENCY defaults to 1 and takes 1 to 4; ffmpeg and ffprobe come from PATH unless FFMPEG_PATH / FFPROBE_PATH say otherwise | FR13.8 | — (Phase 14) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -459,6 +479,16 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-167 | `api-health-live.test.js` | D1: the health checks retry storage, and /health is ok once it works again | QA-3 | C1 (D1, Phase 11) | integration |
 | I-168 | `api-contact.test.js` | FR13.13: a signed-in message records exactly one contact email to every inbox address, with replies to the sender | FR13.13 | — (Phase 12) | integration |
 | I-169 | `api-contact.test.js` | FR13.13: a signed-out deletion request records one contact email marked verification pending | FR13.13 | — (Phase 12) | integration |
+| I-170 | `api-submission-file.test.js` | FR13.8: a phone video is converted: no audio, rotation applied (portrait 720×1280), H.264 yuv420p MP4, no location or device metadata | FR13.8 | — (Phase 14) | integration |
+| I-171 | `api-submission-file.test.js` | FR13.8: a small landscape WebM is not upscaled and becomes an MP4 | FR13.8 | — (Phase 14) | integration |
+| I-172 | `api-submission-file.test.js` | FR13.8: the original file name is never stored, and the stored length is the probed one | FR13.8 | — (Phase 14) | integration |
+| I-173 | `api-submission-file.test.js` | FR13.8: without a trim end the whole probed length is kept; trims are checked against the probed length, not the client's | FR13.8 | — (Phase 14) | integration |
+| I-174 | `api-submission-file.test.js` | B5: the export has a source column: upload for files, camera for recordings (old ones included) | FR13.8 | B5 (Phase 14) | integration |
+| I-175 | `api-submission-file.test.js` | FR13.8: without the self-recorded declaration the upload is refused with 422 and nothing is kept | FR13.8 | — (Phase 14) | integration |
+| I-176 | `api-submission-file.test.js` | SE-10: a file that is not a video (text, or sound only) is refused with 422 | SE-10 | — (Phase 14) | integration |
+| I-177 | `api-submission-file.test.js` | FR13.7: a video longer than 10 minutes is refused with 422 | FR13.7 | — (Phase 14) | integration |
+| I-178 | `api-submission-file.test.js` | FR13.7: a file over MAX_FILE_UPLOAD_MB is refused with 413 and leaves no temporary file | FR13.7 | — (Phase 14) | integration |
+| I-179 | `api-submission-file.test.js` | FR13.8: an upload the client abandons half-way leaves no temporary file | FR13.8 | — (Phase 14) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -489,6 +519,10 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | S-23 | `jwt.test.js` | S6: an unsigned (alg: none) token is rejected | SE-2, SE-9 | S6 | security |
 | S-24 | `jwt.test.js` | S6: the token from before a logout is rejected afterwards | SE-2, SE-9 | S6 | security |
 | S-25 | `jwt.test.js` | S6: the token from before a password change is rejected afterwards | SE-2, SE-9 | S6 | security |
+| S-26 | `file-upload.test.js` | SE-1: an admin cannot submit a video file (contributors only) | SE-1 | — (Phase 14) | security |
+| S-27 | `file-upload.test.js` | OR-19: a contributor who has not accepted the consent notice cannot upload a file | OR-19 | — (Phase 14) | security |
+| S-28 | `file-upload.test.js` | B6: disguised files (photo, sound, text) labelled video/mp4 are refused on the file route | SE-10 | B6 (Phase 14) | security |
+| S-29 | `file-upload.test.js` | SE-10: the file route is rate limited: past the upload limit it answers 429 | SE-10 | — (Phase 14) | security |
 
 The matrix in S-01 calls every route as an anonymous visitor, a contributor, a suspended
 contributor and an admin. A denied caller must get the exact status (401 or 403); an allowed
@@ -605,6 +639,24 @@ a new route cannot be added without an access decision.
 | FU-104 | `AdminUploadUx.test.jsx` | FR13.11: the demo video is processed and uploaded in one click, with one progress display | FR13.11 | — (Phase 13) | unit |
 | FU-105 | `AdminUploadUx.test.jsx` | QA-20: each disabled control in the demo upload says why, next to it, through aria-describedby | QA-20 | — (Phase 13) | unit |
 | FU-106 | `AdminUploadUx.test.jsx` | FR13.11: a demo processing failure shows the error in the form and keeps the chosen file | FR13.11 | — (Phase 13) | unit |
+| FU-107 | `FileUpload.test.jsx` | FR13.8: next to recording there is “Upload a video file”, which opens a picker for MP4, MOV and WebM | FR13.8 | — (Phase 14) | unit |
+| FU-108 | `FileUpload.test.jsx` | FR13.8: the upload entry is not offered without allowFileUpload (admins), and is disabled while recording | FR13.8 | — (Phase 14) | unit |
+| FU-109 | `FileUpload.test.jsx` | FR13.8: a good file is read, kept for the editor and opens it | FR13.8 | — (Phase 14) | unit |
+| FU-110 | `FileUpload.test.jsx` | FR13.7: a file of the wrong type, over the size limit or longer than 10 minutes is refused with a clear message | FR13.7 | — (Phase 14) | unit |
+| FU-111 | `FileUpload.test.jsx` | FR13.7: the browser checks accept .mov files with an unusual type, and refuse empty files | FR13.7 | — (Phase 14) | unit |
+| FU-112 | `FileUpload.test.jsx` | FR13.8: the same editor (trim, mirror) opens for a file; the preview is muted and says sound is removed | FR13.8 | — (Phase 14) | unit |
+| FU-113 | `FileUpload.test.jsx` | FR13.8: Submit stays disabled until “I recorded it myself” is ticked, and says why next to it | FR13.8 | — (Phase 14) | unit |
+| FU-114 | `FileUpload.test.jsx` | FR13.8: a camera recording has no tick box, plays with its sound, and is submitted as before | FR13.8 | — (Phase 14) | unit |
+| FU-115 | `FileUpload.test.jsx` | FR13.8: when the browser cannot preview the file, the editor says so and allows submitting it untrimmed | FR13.8 | — (Phase 14) | unit |
+| FU-116 | `FileUpload.test.jsx` | FR13.8: a file that fails to play after loading switches to the same untrimmed fallback | FR13.8 | — (Phase 14) | unit |
+| FU-117 | `FileUpload.test.jsx` | FR13.8: a large file suggests Wi-Fi before it is submitted | FR13.8 | — (Phase 14) | unit |
+| FU-118 | `FileUpload.test.jsx` | FR13.8: “Uploading… n%”, then “Processing on the server…”, with the time left for large files | FR13.8 | — (Phase 14) | unit |
+| FU-119 | `videoFile.test.js` | FR13.8: a playable file gives its length; the object URL is released afterwards | FR13.8 | — (Phase 14) | unit |
+| FU-120 | `videoFile.test.js` | FR13.8: a file the browser cannot play, or plays without a picture, is not previewable | FR13.8 | — (Phase 14) | unit |
+| FU-121 | `videoFile.test.js` | FR13.8: a file that never loads gives up after the time limit, as not previewable | FR13.8 | — (Phase 14) | unit |
+| FU-122 | `videoFile.test.js` | FR13.7: a recording keeps the recording limits; an uploaded file has its own size limit and the 10-minute length | FR13.7 | — (Phase 14) | unit |
+| FU-123 | `UploadQueueProvider.test.jsx` | FR13.8: an uploaded video file goes to the file route with the declaration and trim, then shows “Processing on the server…” until it is accepted | FR13.8 | — (Phase 14) | unit |
+| FU-124 | `UploadQueueProvider.test.jsx` | FR13.7: an uploaded file over the file size limit is refused before uploading | FR13.7 | — (Phase 14) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -690,6 +742,7 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-76 | `apiClient.test.js` | API client: notifications are per user, newest first, and can be marked read one by one or all at once | — (API client, no SRS requirement) | — | integration |
 | FI-77 | `apiClient.test.js` | API client: unreadable stored notifications read as none | — (API client, no SRS requirement) | — | integration |
 | FI-78 | `apiClient.test.js` | API client: a reference video and the demo video report upload progress when asked | FR13.11 | — (Phase 13) | integration |
+| FI-79 | `apiClient.test.js` | API client: an uploaded video file goes to /submissions/file with the declaration first and a generic file name | FR13.8 | — (Phase 14) | integration |
 
 ## 6. End-to-end tests — `e2e/tests/`
 
@@ -732,6 +785,8 @@ API with an in-memory database.
 | E-32 | `admin-upload-ux.spec.js` | FR13.11: one click on “Apply changes and upload” removes the sound, uploads the video and gives it an auto-generated poster | FR13.11 | — (Phase 13) | E2E |
 | E-33 | `admin-upload-ux.spec.js` | FR13.11: when the video cannot be processed, the form shows the error and keeps the chosen file | FR13.11 | — (Phase 13) | E2E |
 | E-34 | `admin-upload-ux.spec.js` | QA-20: each disabled control in “Add a base video” says why, next to it, through aria-describedby, with no serious axe problems | QA-20 | — (Phase 13) | E2E |
+| E-35 | `file-upload.spec.js` | FR13.8: choose a video file, trim it, tick the declaration and submit; it is accepted and stored as an upload | FR13.8 | — (Phase 14) | E2E |
+| E-36 | `file-upload.spec.js` | FR13.7: a video file over 300 MB is refused in the browser with the limit, and nothing is uploaded | FR13.7 | — (Phase 14) | E2E |
 
 ## 7. Gaps to close in later phases
 
@@ -754,6 +809,7 @@ Drive upload`) and a row here.
 | C1 (D1 changed) | **Phase 11: the API on Coolify.** U-213–U-222 and I-163–I-167 (the request timeout, the container warning, the Dockerfile, `.dockerignore`, the Coolify guide, the CI jobs, and after verification `/health/live`: the container's check fails only without the database, and a storage failure no longer stops the API). The access matrix gained `GET /api/v1/health/live` (public). The built image itself is checked in CI by `deploy/scripts/check-docker-image.sh` (job "Docker image": runs as `node`, no tests or `.env` files or dev dependencies, bcrypt works, healthy against a real MongoDB, `requestTimeoutMs` 900000, healthy with storage failing while `/health` answers 503, graceful `docker stop`); it is a CI script, not a row here. Coolify and Traefik themselves are checked on the server: see `docs/phase-reports/PHASE-11.md`. | 11 |
 | FR13.13 (contact delivery) | **Phase 12: contact messages through Brevo.** U-223–U-235 and I-168–I-169: the email to the team inbox (escaped HTML, plain text, single-line subject capped at 200 characters, every `CONTACT_INBOX_EMAIL` address a recipient, reply-to the visitor), a Brevo failure as 502 `CONTACT_DELIVERY_FAILED` with a log line that holds neither the message nor the visitor's email, the capture driver's contact record, and the `CONTACT_INBOX_EMAIL` production guard. The existing contact suites now deliver through the capture driver too, so every contact test goes through `emailService.sendContact`. The Docker image check starts the image with `CONTACT_INBOX_EMAIL` set. | 12 |
 | FR13.11, QA-20 (admin uploads) | **Phase 13: the admin upload forms.** FU-96–FU-106, FI-78 and E-32–E-34: "Apply changes and upload" processes and uploads in one click with one progress display, the auto-poster checkbox works as soon as a file is chosen (frame from the processed video), every disabled control says why next to it through `aria-describedby`, and a processing failure is shown in the form with the file kept; the same for the demo-video upload. `admin-video-tool.spec.js` (E-17) now finds the form by its name and clicks "Apply changes" by its exact name, since the main button's label changes; what it checks is unchanged. | 13 |
+| FR13.7, FR13.8, SE-10 (uploaded video files) | **Phase 14: a contributor uploads a video file instead of recording.** U-236–U-255 (the ffmpeg arguments, the probe, the time limit, cancelling, the conversion queue, temporary files, the Dockerfile and the new settings; U-214 now expects the 30-minute default), I-170–I-179 (real ffprobe and ffmpeg on small fixtures: no sound, rotation applied, short side 720, no location metadata, 413, 422 without the declaration or for a non-video, the probed length, the `source` column, no original name), S-26–S-29 and the new access-matrix route (contributors only, consent, B6 disguises, the rate limit), FU-107–FU-124, FI-79 and E-35–E-36. The two backend export tests (I-126–I-159 range) and `admin-export.spec.js` expect the new `source` column, `camera` for recordings and older rows. | 14 |
 
 ## 8. Running the suites
 

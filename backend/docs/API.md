@@ -125,6 +125,7 @@ All paths below are relative to `/api/v1`.
 | DELETE | `/demo-video` | Admin | Delete the demo video. |
 | GET | `/submissions` | Authenticated user | List own submissions; admins can list all, or only their own with `?mine=true`. With `?limit=` (1–100) and `?cursor=` the answer is one page, `{ items, nextCursor, total }`; without them, the whole array (deprecated for admins: use `/admin/submissions`). |
 | POST | `/submissions` | Authenticated user | Create an append-only recording submission. |
+| POST | `/submissions/file` | Contributor (not admins) | Phase 14: submit an uploaded video file instead of a recording (see "Uploaded video files" below). Consent, the cooldown, the upload rate limit and the append-only rule are the same as for recordings. |
 | POST | `/contact` | Signed-in account or recording-deletion request | Other topics require the account email; deletion requests can be submitted without signing in before or after account deletion, at any time. |
 | GET | `/admin/users` | Admin | List accounts. With `?limit=` (1–100), `?cursor=`, `?role=` (`user`, `admin`) and `?q=` (the start of a first name, surname or email, case-insensitive, matched literally) the answer is one page, `{ items, nextCursor, total }`, oldest first; without `limit`, every account as before (deprecated). |
 | PATCH | `/admin/users/:id` | Admin | Change an account's active/suspended status. |
@@ -137,7 +138,7 @@ All paths below are relative to `/api/v1`.
 | DELETE | `/admin/restrictions/:id` | Admin | Remove a restriction. |
 | GET | `/admin/stats` | Admin | The dashboard's numbers (B7): `?days=` (7–90, default 14), optional `?userId=` and `?categoryId=`. Returns `totals` and `totalsByCategory` (all-time), and for the range and filters `activity` (per UTC day), `byCategory`, `summary` (`recordings`, `activeContributors`, `videosRecorded`, `topCategory`), `topVideos` (6), `topContributors` (5) and `recent` (6). |
 | GET | `/admin/submissions` | Admin | Every submission (B5), newest first, filtered by `?categoryId=`, `?videoId=`, `?userId=`, `?from=` and `?to=` (`YYYY-MM-DD`, UTC, `to` inclusive), a page at a time: `?limit=` (1–100, default 50) and `?cursor=`. Returns `{ items, nextCursor, total }`; each item has the export columns plus `contributorName`. |
-| GET | `/admin/submissions/export` | Admin | The ML export (B5), streamed: `?format=csv` or `json`, with the same filters. Columns, in order: `submissionId, userId, videoId, videoTitle, categoryId, categoryLabel, driveFileId, archivePath, mimeType, size, duration, trimStart, trimEnd, mirrored, submittedAt, storageDriver`. No names or emails. CSV is RFC 4180, UTF-8 with a BOM; JSON is an array. Sent as an attachment, `signpak-submissions-YYYY-MM-DD.<format>`. Writes one `submissions.export` activity entry. A cancelled download closes its database cursor at once. |
+| GET | `/admin/submissions/export` | Admin | The ML export (B5), streamed: `?format=csv` or `json`, with the same filters. Columns, in order: `submissionId, userId, videoId, videoTitle, categoryId, categoryLabel, driveFileId, archivePath, mimeType, size, duration, trimStart, trimEnd, mirrored, submittedAt, storageDriver, source` (`source`, Phase 14: `camera` or `upload`; older submissions are `camera`). No names or emails. CSV is RFC 4180, UTF-8 with a BOM; JSON is an array. Sent as an attachment, `signpak-submissions-YYYY-MM-DD.<format>`. Writes one `submissions.export` activity entry. A cancelled download closes its database cursor at once. |
 | GET | `/admin/audit` | Admin | The activity log (S7), newest first: `?page=` (default 1), `?limit=` (1–100, default 50), `?actor=` (an admin's id, or `system`), `?action=` (one of the actions below). Returns `{ entries, page, limit, total }`. |
 | GET | `/admin/messages` | Admin | List retained contact messages, newest first. Query: `limit` (1–200, default 50), `topic`, `status` (`open`, `done`, `rejected`), `verified` (`true`/`false`). |
 | PATCH | `/admin/messages/:id` | Admin | Set `{ status }`: `done` and `rejected` record `handledAt` and `handledBy`; `open` clears them. |
@@ -242,6 +243,32 @@ published videos assigned to a category can receive a submission. Durations and
 trim metadata are currently client-reported; the backend does not transcode or
 physically trim the uploaded file. Submission duration must not exceed 600
 seconds (10 minutes).
+
+### Uploaded video files (Phase 14)
+
+`POST /submissions/file` takes `multipart/form-data` with `selfRecorded` (must be
+exactly `true`: the contributor declares the video shows them signing and that
+they recorded it themselves; anything else is `422`), `videoId`, optional
+`trimStart` (default 0), optional `trimEnd` (default: the whole video), optional
+`mirrored`, and the file as `video`. Contributors only: an admin gets `403`.
+
+- **Limits.** Up to `MAX_FILE_UPLOAD_MB` (default 300 MB; over it, `413`). The
+  bytes must be MP4, MOV or WebM, and ffprobe must find a video stream (`422`
+  otherwise, e.g. for a sound-only file). The length comes from ffprobe, not the
+  client: over 600 seconds is `422`, and `trimEnd` is checked against it.
+- **Conversion before storage.** ffmpeg removes every audio, subtitle and data
+  stream, applies the phone's rotation, scales the short side to 720 (portrait
+  stays portrait; never upscaled; even sides), encodes H.264 yuv420p
+  (`-preset veryfast -crf 23`, `+faststart`) and strips all metadata (location,
+  device, dates). Only the converted `.mp4` is stored; the original and its
+  file name are never kept (`recording.originalName` is empty). The stored
+  submission has `source: "upload"`, `selfDeclaredAt`, and the probed `duration`.
+- **On the shared server.** ffmpeg runs from an argument array (never a shell),
+  with two threads, and is killed after 10 minutes (`422 PROCESSING_TIMEOUT`).
+  `TRANSCODE_CONCURRENCY` conversions (default 1) run at once; up to 3 more wait,
+  and past that the answer is `503 SERVER_BUSY` ("try again in a few minutes").
+  If the client goes away, ffmpeg is stopped. Every temporary file is deleted in
+  every case. If ffmpeg is missing, the answer is `503 PROCESSING_UNAVAILABLE`.
 
 Uploads are bounded by `MAX_VIDEO_UPLOAD_MB` and
 `MAX_RECORDING_UPLOAD_MB` (defaults: 90 MB and 100 MB). Video signatures are

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UploadQueueProvider from '../../src/context/UploadQueueProvider'
 import { useUploadQueue } from '../../src/context/UploadQueueContext'
-import { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS } from '../../src/utils/limits'
+import { MAX_FILE_UPLOAD_BYTES, MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS } from '../../src/utils/limits'
 
 const { api, notify } = vi.hoisted(() => ({
-  api: { submissions: { upload: vi.fn() } },
+  api: { submissions: { upload: vi.fn(), uploadFile: vi.fn() } },
   notify: vi.fn(),
 }))
 
@@ -126,5 +126,56 @@ describe('UploadQueueProvider', () => {
 
     expect(await screen.findByText(/Wait 17s before recording this video again\./)).toBeTruthy()
     expect(screen.getByText('Upload failed')).toBeTruthy()
+  })
+
+  it('FR13.8: an uploaded video file goes to the file route with the declaration and trim, then shows “Processing on the server…” until it is accepted', async () => {
+    const accepted = deferred()
+    let report
+    api.submissions.uploadFile.mockImplementation(({ onProgress }) => { report = onProgress; return accepted.promise })
+    const file = new File(['video'], 'IMG_0042.MOV', { type: 'video/quicktime' })
+    function FileHarness() {
+      const queue = useUploadQueue()
+      const take = { blob: file, duration: 8, source: 'upload', previewable: true, selfRecorded: true, edit: { start: 1, end: 6.5, mirrored: true } }
+      return (
+        <>
+          <button onClick={() => queue.enqueue({ id: 'video-9', title: 'Good night' }, take)}>Queue file</button>
+          <output aria-label="queued uploads">{queue.items.map(({ title, status }) => `${title}: ${status}`).join('; ')}</output>
+        </>
+      )
+    }
+    render(<UploadQueueProvider><FileHarness /></UploadQueueProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Queue file' }))
+    await waitFor(() => expect(api.submissions.uploadFile).toHaveBeenCalledOnce())
+    expect(api.submissions.upload).not.toHaveBeenCalled()
+    expect(api.submissions.uploadFile.mock.calls[0][0]).toMatchObject({ videoId: 'video-9', file, trimStart: 1, trimEnd: 6.5, mirrored: true, selfRecorded: true })
+
+    act(() => report(0.5))
+    expect(screen.getByText('Uploading… 50%')).toBeTruthy()
+    act(() => report(1))
+    expect(screen.getByLabelText('queued uploads').textContent).toBe('Good night: processing')
+    expect(screen.getByText('Processing on the server…')).toBeTruthy()
+    expect(screen.getByText(/The server is removing the sound and converting it/)).toBeTruthy()
+
+    accepted.resolve({ id: 'submission-9' })
+    await waitFor(() => expect(screen.getByLabelText('queued uploads').textContent).toBe(''))
+    expect(screen.getByText('✓ Video submitted')).toBeTruthy()
+  })
+
+  it('FR13.7: an uploaded file over the file size limit is refused before uploading', () => {
+    function FileHarness() {
+      const queue = useUploadQueue()
+      const [reason, setReason] = useState('')
+      const take = { blob: { size: MAX_FILE_UPLOAD_BYTES + 1 }, duration: 8, source: 'upload', edit: { start: 0, end: 8, mirrored: false } }
+      return (
+        <>
+          <button onClick={() => setReason(queue.enqueue({ id: 'video-9', title: 'Big' }, take).reason)}>Queue big file</button>
+          <output aria-label="enqueue result">{reason}</output>
+        </>
+      )
+    }
+    render(<UploadQueueProvider><FileHarness /></UploadQueueProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Queue big file' }))
+    expect(screen.getByLabelText('enqueue result').textContent).toMatch(/larger than the 300 MB limit/)
+    expect(api.submissions.uploadFile).not.toHaveBeenCalled()
   })
 })

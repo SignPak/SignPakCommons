@@ -104,5 +104,7 @@ export const userRepo = {
   backfillSignupExpiry: () => User.updateMany(
     { emailVerified: false, role: 'user', signupExpiresAt: null },
     [{ $set: { signupExpiresAt: { $add: ['$createdAt', SIGNUP_TTL_MS] } } }],
+    // An aggregation-pipeline update (it reads createdAt); mongoose 9 requires saying so.
+    { updatePipeline: true },
   ),
 }

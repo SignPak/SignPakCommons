@@ -1,4 +1,4 @@
-import { CONSENT_VERSION, MAX_RECORDING_SECONDS, ROLES, TRIM_TOLERANCE_SECONDS, VIDEO_STATUS } from '../config/constants.js'
+import { CONSENT_VERSION, MAX_RECORDING_SECONDS, ROLES, SUBMISSION_SOURCES, TRIM_TOLERANCE_SECONDS, VIDEO_STATUS } from '../config/constants.js'
 import { env } from '../config/env.js'
 import { deletedAccountRepo, deletionLogRepo } from '../repositories/deletionRepo.js'
 import { submissionRepo } from '../repositories/submissionRepo.js'
@@ -9,8 +9,9 @@ import { AppError, conflict, notFound, validationError } from '../utils/AppError
 import { attemptCleanup } from '../utils/cleanup.js'
 import { hashEmail } from '../utils/emailHash.js'
 import { logger } from '../utils/logger.js'
-import { sniffVideo } from '../utils/files.js'
+import { removeQuietly, sniffVideo } from '../utils/files.js'
 import { auditService } from './auditService.js'
+import { probeVideo, withConvertedVideo } from './media/videoProcessing.js'
 import { storageService } from './storage/index.js'
 
 const cooling = (remainingMs) => conflict(`Wait ${Math.ceil(remainingMs / 1000)}s before recording this video again.`)
@@ -22,6 +23,44 @@ function assertTrimIsSane({ trimStart, trimEnd, duration }) {
   if (trimEnd > duration + TRIM_TOLERANCE_SECONDS) throw validationError({ trimEnd: 'The trim end is past the end of the recording.' })
 }
 
+function assertConsent(user) {
+  if (user.role === ROLES.USER && user.consent?.version !== CONSENT_VERSION) {
+    throw new AppError(403, 'CONSENT_REQUIRED', 'Accept the consent notice before submitting a recording.')
+  }
+}
+
+/** The published video (and its category) a submission is for, or 404. */
+async function submittableVideo(videoId) {
+  const video = await videoRepo.findById(videoId)
+  if (!video || video.status !== VIDEO_STATUS.PUBLISHED || !video.category) throw notFound('That video is not available.')
+  const category = await categoryRepo.findById(video.category)
+  if (!category) throw notFound('That video category is not available.')
+  return { video, category }
+}
+
+/**
+ * Claims the per-video cooldown, stores the file with `archive(folder, videoName)` and writes the
+ * submission. On any failure the stored file is removed and the cooldown released.
+ */
+async function storeSubmission(user, video, category, archive, fields) {
+  const cooldownStartedAt = await submissionRepo.claimCooldown(user._id, video._id, env.SUBMISSION_COOLDOWN_MS)
+  if (!cooldownStartedAt) throw cooling(await submissionRepo.cooldownRemaining(user._id, video._id))
+
+  let recording
+  try {
+    const sequence = await submissionRepo.countForPair(user._id, video._id)
+    const videoName = archiveSlug(video.title)
+    recording = await archive(`commons/${user._id}_${sequence}/${archiveSlug(category.label)}/${videoName}`, videoName)
+    return await submissionRepo.create({ user: user._id, video: video._id, ...fields, recording, cooldownStartedAt })
+  } catch (error) {
+    // B1: each step on its own, so a Drive failure here cannot leave the cooldown stuck,
+    // and the contributor sees what actually went wrong, not the clean-up's error.
+    await attemptCleanup('remove archived recording', () => storageService.remove(recording), { key: recording?.key })
+    await attemptCleanup('release submission cooldown', () => submissionRepo.releaseCooldown(user._id, video._id))
+    throw error
+  }
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** B5: the export's columns, in order. No names, no emails; `userId` is the raw account id. */
@@ -29,6 +68,8 @@ export const EXPORT_COLUMNS = [
   'submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel',
   'driveFileId', 'archivePath', 'mimeType', 'size', 'duration',
   'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver',
+  // Phase 14: 'camera' (recorded in the browser) or 'upload' (an uploaded video file).
+  'source',
 ]
 
 /** One export row from a submission (a lean document) and the video and category maps. */
@@ -54,6 +95,7 @@ function exportRow(submission, videos, categories) {
     mirrored: Boolean(submission.mirrored),
     submittedAt: new Date(submission.createdAt).toISOString(),
     storageDriver: recording.driver ?? null,
+    source: submission.source ?? SUBMISSION_SOURCES.CAMERA,
   }
 }
 
@@ -94,42 +136,54 @@ export const submissionService = {
    * (FR13.13, C3); it removes all of one contributor's recordings and logs that it did.
    */
   async create(user, input, upload) {
-    if (user.role === ROLES.USER && user.consent?.version !== CONSENT_VERSION) {
-      throw new AppError(403, 'CONSENT_REQUIRED', 'Accept the consent notice before submitting a recording.')
-    }
+    assertConsent(user)
     if (!upload) throw validationError({ recording: 'Attach your recording.' })
     const kind = await sniffVideo(upload.path)
     if (!kind) throw validationError({ recording: 'That does not look like an MP4, WebM or MOV video.' })
     assertTrimIsSane(input)
 
-    const video = await videoRepo.findById(input.videoId)
-    if (!video || video.status !== VIDEO_STATUS.PUBLISHED || !video.category) throw notFound('That video is not available.')
-    const category = await categoryRepo.findById(video.category)
-    if (!category) throw notFound('That video category is not available.')
+    const { video, category } = await submittableVideo(input.videoId)
+    return storeSubmission(user, video, category, async (folder, videoName) => storageService.archive({
+      tempPath: upload.path, originalName: upload.originalname, mimeType: kind.mimeType, ext: kind.ext,
+      folder, fileName: `${videoName}${kind.ext}`,
+    }), {
+      trimStart: input.trimStart, trimEnd: input.trimEnd, mirrored: input.mirrored, duration: input.duration,
+      source: SUBMISSION_SOURCES.CAMERA,
+    })
+  },
 
-    const cooldownStartedAt = await submissionRepo.claimCooldown(user._id, video._id, env.SUBMISSION_COOLDOWN_MS)
-    if (!cooldownStartedAt) throw cooling(await submissionRepo.cooldownRemaining(user._id, video._id))
-
-    let recording
+  /**
+   * Phase 14: an uploaded video file (POST /submissions/file), held to the same rules as a
+   * recording (consent, cooldown, append-only). The file is probed first: it must be a real
+   * video, at most MAX_RECORDING_SECONDS long, and the trim is checked against the probed length,
+   * not one the client sends. It is then converted (videoProcessing.js: no sound, upright, short
+   * side 720, no metadata) and only the converted MP4 is stored. Its original name is never kept.
+   * The uploaded file and the converted one are deleted in every case, including when the client
+   * goes away (`signal`).
+   */
+  async createFromFile(user, input, upload, { signal } = {}) {
     try {
-      const sequence = await submissionRepo.countForPair(user._id, video._id)
-      const categoryName = archiveSlug(category.label)
-      const videoName = archiveSlug(video.title)
-      const archiveFolder = `commons/${user._id}_${sequence}/${categoryName}/${videoName}`
-      recording = await storageService.archive({
-        tempPath: upload.path, originalName: upload.originalname, mimeType: kind.mimeType, ext: kind.ext,
-        folder: archiveFolder, fileName: `${videoName}${kind.ext}`,
+      assertConsent(user)
+      if (!upload) throw validationError({ video: 'Choose a video file to upload.' })
+      const kind = await sniffVideo(upload.path)
+      if (!kind) throw validationError({ video: 'That does not look like an MP4, MOV or WebM video.' })
+      const probe = await probeVideo(upload.path, { signal })
+      if (probe.duration > MAX_RECORDING_SECONDS + TRIM_TOLERANCE_SECONDS) {
+        throw validationError({ video: `This video is longer than ${MAX_RECORDING_SECONDS / 60} minutes. Trim it, or choose a shorter one.` })
+      }
+      const duration = Math.min(probe.duration, MAX_RECORDING_SECONDS)
+      const trimStart = input.trimStart ?? 0
+      const trimEnd = input.trimEnd ?? duration
+      assertTrimIsSane({ trimStart, trimEnd, duration })
+
+      const { video, category } = await submittableVideo(input.videoId)
+      return await storeSubmission(user, video, category, (folder, videoName) => withConvertedVideo(upload.path, (converted) => storageService.archive({
+        tempPath: converted, originalName: '', mimeType: 'video/mp4', ext: '.mp4', folder, fileName: `${videoName}.mp4`,
+      }), { signal }), {
+        trimStart, trimEnd, mirrored: input.mirrored, duration, source: SUBMISSION_SOURCES.UPLOAD, selfDeclaredAt: new Date(),
       })
-      return await submissionRepo.create({
-        user: user._id, video: video._id, trimStart: input.trimStart, trimEnd: input.trimEnd,
-        mirrored: input.mirrored, duration: input.duration, recording, cooldownStartedAt,
-      })
-    } catch (error) {
-      // B1: each step on its own, so a Drive failure here cannot leave the cooldown stuck,
-      // and the contributor sees what actually went wrong, not the clean-up's error.
-      await attemptCleanup('remove archived recording', () => storageService.remove(recording), { key: recording?.key })
-      await attemptCleanup('release submission cooldown', () => submissionRepo.releaseCooldown(user._id, video._id))
-      throw error
+    } finally {
+      await removeQuietly(upload?.path)
     }
   },
 

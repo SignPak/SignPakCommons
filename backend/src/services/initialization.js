@@ -2,7 +2,9 @@ import { API_PREFIX } from '../config/constants.js'
 import { connectDb, isDbReady } from '../config/db.js'
 import { env } from '../config/env.js'
 import { userRepo } from '../repositories/userRepo.js'
+import { submissionRepo } from '../repositories/submissionRepo.js'
 import { authService } from './authService.js'
+import { checkMediaTools } from './media/videoProcessing.js'
 import { storageService } from './storage/index.js'
 import { logger } from '../utils/logger.js'
 
@@ -67,6 +69,12 @@ export function initServices() {
 
       // S9: give unfinished sign-ups from before the TTL index an expiry.
       await userRepo.backfillSignupExpiry()
+
+      // Phase 14: every submission from before the source field was recorded in the browser.
+      await submissionRepo.backfillSource()
+
+      // Phase 14: logged, never fatal; only uploaded video files need ffmpeg.
+      await checkMediaTools()
 
       logger.info({ storage: storageReady }, storageReady ? 'All services initialized' : 'Services initialized without storage')
     })().catch((error) => {

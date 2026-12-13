@@ -20,7 +20,7 @@ HTTP listener on `HOST` (`src/utils/httpServer.js`), and starts initialization s
 away. `HOST` is `127.0.0.1` in production by default, so on a bare server only Nginx on the same
 machine can connect and nobody can bypass it to forge `X-Forwarded-For`; under Coolify it is
 set to `0.0.0.0` with no host port published, so only Traefik reaches it; `0.0.0.0` elsewhere.
-A request, body included, may take `REQUEST_TIMEOUT_MS` (15 minutes) to arrive, so slow
+A request, body included, may take `REQUEST_TIMEOUT_MS` (30 minutes since Phase 14) to arrive, so slow
 uploads of 100 MB recordings are not cut off at Node's 300 s default. On `SIGTERM`/`SIGINT` it
 shuts down gracefully (`src/utils/gracefulShutdown.js`): it stops accepting connections, lets
 in-flight requests finish, closes MongoDB, and exits, or exits 1 after 10 seconds. Coolify waits

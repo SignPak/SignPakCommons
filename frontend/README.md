@@ -89,6 +89,7 @@ JSON and multipart upload requests use the same request helper.
 | --- | --- |
 | `VITE_API_ORIGIN` | API origin. Production: `https://api.commons.signpak.tech`. Empty by default; requests then use the Vite `/api` proxy locally. |
 | `SITE_URL` | Public site origin for the sitemap, robots.txt and canonical links. Production: `https://commons.signpak.tech`. Not `VITE_`-prefixed because the Node SEO script reads it too; the build bakes the same value into the bundle. Unset means the production default, `https://commons.signpak.tech`; set it only for another deployment (e.g. staging). |
+| `VITE_MAX_FILE_UPLOAD_MB` | Optional client-side limit, in MiB, for a video file a contributor uploads instead of recording (Phase 14). Defaults to `300`; keep it equal to the backend's `MAX_FILE_UPLOAD_MB`. Larger files are refused in the browser, with the limit named, before anything is uploaded. |
 | `VITE_MAX_RECORDING_UPLOAD_MB` | Optional client-side recording size limit in MiB. Defaults to `100`; keep it equal to the backend's `MAX_RECORDING_UPLOAD_MB`. Recordings also stop automatically at 10 minutes, and the upload queue rejects any take exceeding either limit. |
 | `VITE_SUBMISSION_COOLDOWN_MS` | Optional client countdown duration in milliseconds. Defaults to `30000`; the backend independently enforces its cooldown. |
 

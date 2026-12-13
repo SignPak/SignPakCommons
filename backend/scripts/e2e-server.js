@@ -11,6 +11,7 @@
  * with E2E_TEST_HOOKS or EMAIL_DRIVER=capture when NODE_ENV=production.
  */
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -20,6 +21,7 @@ const PORT = Number(process.env.E2E_API_PORT || 5099)
 const HOST = process.env.E2E_API_HOST || '127.0.0.1'
 const PREVIEW_ORIGINS = process.env.E2E_CLIENT_ORIGIN || 'http://127.0.0.1:4173,http://localhost:4173'
 
+const require = createRequire(import.meta.url)
 const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'signpak-e2e-'))
 
 Object.assign(process.env, {
@@ -46,6 +48,9 @@ Object.assign(process.env, {
   // Every browser in the suite connects from 127.0.0.1, so the per-sender deletion-request
   // limit (2 a day in production) would stop the second engine's run.
   CONTACT_SENDER_DAILY_LIMIT: process.env.CONTACT_SENDER_DAILY_LIMIT || '50',
+  // Phase 14: uploaded video files are converted with the npm-installed ffmpeg and ffprobe.
+  FFMPEG_PATH: process.env.FFMPEG_PATH || require('ffmpeg-static'),
+  FFPROBE_PATH: process.env.FFPROBE_PATH || require('@ffprobe-installer/ffprobe').path,
   MONGODB_URI: 'mongodb://placeholder/unused', // replaced below, before anything connects
 })
 

@@ -27,11 +27,12 @@ Columns, in order:
 | `driveFileId` | The recording's storage key: the Drive file id, or a path for local storage. |
 | `archivePath` | The Drive folder path, when recorded. |
 | `mimeType`, `size` | The stored file's type and size in bytes. |
-| `duration` | The length the browser reported, in seconds. |
+| `duration` | The length the browser reported, in seconds (for `source: upload`, the length the server measured). |
 | `trimStart`, `trimEnd` | The part to keep, in seconds from the start. |
 | `mirrored` | `true` if the contributor recorded mirrored; the clip is flipped back. |
 | `submittedAt` | When it was submitted (ISO 8601, UTC). |
 | `storageDriver` | `gdrive-archive` (Drive) or `local` (the API's own disk, for development). |
+| `source` | Phase 14: `camera` (recorded in the browser, WebM or MP4 as the browser made it) or `upload` (a video file the contributor uploaded). An upload is stored already converted: H.264 MP4, no sound, upright, short side 720, no metadata; its `duration` is the server's own measurement. Submissions from before Phase 14 are `camera`. |
 
 ## 2. Set up the machine
 

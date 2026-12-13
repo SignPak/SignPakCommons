@@ -74,6 +74,8 @@ const matrix = {
   // Contributions
   'GET /api/v1/submissions': [401, OPEN, 401, OPEN],
   'POST /api/v1/submissions': [401, OPEN, 401, OPEN],
+  // Phase 14: an uploaded video file, contributors only (admins record in the browser).
+  'POST /api/v1/submissions/file': [401, OPEN, 401, 403],
 
   // Contact: signed-out visitors may send a recording-deletion request, so the route itself
   // is open and contactService decides on the topic.

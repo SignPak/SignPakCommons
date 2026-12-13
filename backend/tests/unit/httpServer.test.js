@@ -6,8 +6,9 @@ import { startHttpServer } from '../../src/utils/httpServer.js'
 
 /**
  * Phase 11 (D1, Coolify): Node's server.requestTimeout defaults to 300 s, which cuts off a
- * 100 MB recording on a connection under ~2.7 Mbps. REQUEST_TIMEOUT_MS (default 15 minutes) sets
- * it; headersTimeout and keepAliveTimeout stay at Node's defaults.
+ * 100 MB recording on a connection under ~2.7 Mbps. REQUEST_TIMEOUT_MS sets it; headersTimeout and
+ * keepAliveTimeout stay at Node's defaults. Phase 14 raised the default from 15 to 30 minutes for
+ * 300 MB video files on mobile data (~1.4 Mbps).
  */
 
 const listening = (server) => new Promise((resolve) => {
@@ -55,8 +56,8 @@ function resolvedTimeout(overrides) {
   }
 }
 
-test('D1: REQUEST_TIMEOUT_MS defaults to 15 minutes, takes a value, and refuses 0, text and values under 60 s', () => {
-  assert.deepEqual(resolvedTimeout({}), { status: 0, value: 900_000 })
+test('D1: REQUEST_TIMEOUT_MS defaults to 30 minutes, takes a value, and refuses 0, text and values under 60 s', () => {
+  assert.deepEqual(resolvedTimeout({}), { status: 0, value: 1_800_000 })
   assert.deepEqual(resolvedTimeout({ REQUEST_TIMEOUT_MS: '1200000' }), { status: 0, value: 1_200_000 })
   for (const bad of ['0', 'fifteen', '59999', '-1']) {
     const result = resolvedTimeout({ REQUEST_TIMEOUT_MS: bad })

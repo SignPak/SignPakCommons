@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { SUBMISSION_SOURCES, SUBMISSION_SOURCE_LIST } from '../config/constants.js'
 import { jsonOptions } from '../utils/mongoose.js'
 import { storedFileSchema } from './storedFile.js'
 
@@ -11,6 +12,12 @@ const submissionSchema = new mongoose.Schema({
   duration: { type: Number, required: true, min: 0 },
   recording: { type: storedFileSchema, required: true },
   cooldownStartedAt: { type: Date },
+  // Phase 14: recorded in the browser ('camera') or an uploaded video file ('upload'). Older
+  // submissions are backfilled to 'camera' at startup. The uploaded file's name is never kept.
+  source: { type: String, enum: SUBMISSION_SOURCE_LIST, default: SUBMISSION_SOURCES.CAMERA },
+  // When the contributor declared, for an uploaded file, that it shows them signing and that
+  // they recorded it themselves.
+  selfDeclaredAt: { type: Date },
 }, {
   timestamps: true,
   toJSON: jsonOptions((doc, ret) => {
@@ -21,6 +28,7 @@ const submissionSchema = new mongoose.Schema({
     ret.size = ret.recording?.size ?? 0
     ret.mimeType = ret.recording?.mimeType
     ret.archivePath = ret.recording?.archivePath ?? null
+    ret.source = ret.source ?? SUBMISSION_SOURCES.CAMERA
     for (const key of ['user', 'video', 'recording', 'createdAt', 'updatedAt']) delete ret[key]
     return ret
   }),

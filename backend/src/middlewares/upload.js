@@ -12,10 +12,13 @@ const storage = multer.diskStorage({
 
 const allow = (rules) => (req, file, cb) => {
   const prefix = rules[file.fieldname]
-  if (!prefix) return cb(validationError({ [file.fieldname]: 'Unexpected file.' }))
+  if (prefix === undefined) return cb(validationError({ [file.fieldname]: 'Unexpected file.' }))
   if (!file.mimetype.startsWith(prefix)) return cb(validationError({ [file.fieldname]: `Upload a ${prefix.replace('/', '')} file.` }))
   return cb(null, true)
 }
+
+/** Every MIME type starts with the empty string: the type is decided from the bytes later. */
+const ANY_TYPE = ''
 
 const build = ({ maxMb, rules, files }) => multer({
   storage,
@@ -32,3 +35,10 @@ export const demoVideoUpload = build({ maxMb: env.MAX_VIDEO_UPLOAD_MB, rules: { 
 
 /** A contributor's recording. */
 export const recordingUpload = build({ maxMb: env.MAX_RECORDING_UPLOAD_MB, rules: { recording: 'video/' }, files: 1 }).single('recording')
+
+/**
+ * Phase 14: a contributor's uploaded video file, converted on the server before it is stored, so
+ * its own (larger) limit. Some phones label .mov files application/octet-stream, so any type is
+ * let through here; the bytes (sniffVideo) and ffprobe decide what it is.
+ */
+export const videoFileUpload = build({ maxMb: env.MAX_FILE_UPLOAD_MB, rules: { video: ANY_TYPE }, files: 1 }).single('video')

@@ -196,3 +196,46 @@ test('FR13.13: the old contact-provider key is no longer required, and one left 
   assert.equal(leftover.web3forms, null, 'the old key is not read')
   assert.deepEqual(leftover.inbox, ['team@signpak.test'])
 })
+
+/** Phase 14: the file-upload settings as env.js resolves them (a child process per case). */
+function loadUploadSettings(overrides) {
+  const script = 'const { env } = await import("./src/config/env.js"); console.log(JSON.stringify({ maxFileMb: env.MAX_FILE_UPLOAD_MB, maxRecordingMb: env.MAX_RECORDING_UPLOAD_MB, concurrency: env.TRANSCODE_CONCURRENCY, ffmpeg: env.FFMPEG_PATH, ffprobe: env.FFPROBE_PATH }))'
+  try {
+    const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...PRODUCTION_ENV, ...overrides },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return { status: 0, ...JSON.parse(stdout.trim()), stderr: '' }
+  } catch (error) {
+    return { status: error.status ?? 1, stderr: error.stderr ?? '' }
+  }
+}
+
+test('FR13.7: MAX_FILE_UPLOAD_MB defaults to 300 and the camera limit stays at 100; a bad value stops the server', () => {
+  const defaults = loadUploadSettings({})
+  assert.equal(defaults.status, 0, defaults.stderr)
+  assert.equal(defaults.maxFileMb, 300)
+  assert.equal(defaults.maxRecordingMb, 100)
+  assert.equal(loadUploadSettings({ MAX_FILE_UPLOAD_MB: '500' }).maxFileMb, 500)
+  for (const bad of ['0', '-5', 'lots', '5000']) {
+    const result = loadUploadSettings({ MAX_FILE_UPLOAD_MB: bad })
+    assert.equal(result.status, 1, `MAX_FILE_UPLOAD_MB=${bad} should be refused`)
+    assert.match(result.stderr, /MAX_FILE_UPLOAD_MB/)
+  }
+})
+
+test('FR13.8: TRANSCODE_CONCURRENCY defaults to 1 and takes 1 to 4; ffmpeg and ffprobe come from PATH unless FFMPEG_PATH / FFPROBE_PATH say otherwise', () => {
+  const defaults = loadUploadSettings({})
+  assert.equal(defaults.concurrency, 1)
+  assert.equal(defaults.ffmpeg, 'ffmpeg')
+  assert.equal(defaults.ffprobe, 'ffprobe')
+  const set = loadUploadSettings({ TRANSCODE_CONCURRENCY: '2', FFMPEG_PATH: '/opt/ffmpeg/bin/ffmpeg', FFPROBE_PATH: '/opt/ffmpeg/bin/ffprobe' })
+  assert.deepEqual([set.concurrency, set.ffmpeg, set.ffprobe], [2, '/opt/ffmpeg/bin/ffmpeg', '/opt/ffmpeg/bin/ffprobe'])
+  for (const bad of ['0', '5', '1.5', 'many']) {
+    const result = loadUploadSettings({ TRANSCODE_CONCURRENCY: bad })
+    assert.equal(result.status, 1, `TRANSCODE_CONCURRENCY=${bad} should be refused`)
+    assert.match(result.stderr, /TRANSCODE_CONCURRENCY/)
+  }
+})

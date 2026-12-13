@@ -94,6 +94,35 @@ docker run --rm --entrypoint node "$IMAGE" -e "
 " || fail "bcrypt does not work in the image"
 pass "bcrypt hashes and compares"
 
+# 4b. Phase 14: ffmpeg and ffprobe run as node, and convert a phone-style video (rotated 90°,
+# with sound and a location tag) with the API's own arguments: silent, upright (720x1280), and
+# without the location.
+docker run --rm --entrypoint sh "$IMAGE" -c 'ffmpeg -version > /dev/null && ffprobe -version > /dev/null' \
+  || fail "ffmpeg or ffprobe does not run in the image"
+pass "ffmpeg -version and ffprobe -version run as node"
+# The module reads env.js when it is imported, so this step gets placeholder settings (it never
+# connects to anything).
+# shellcheck disable=SC2016 # expanded inside the container, not here
+converted="$(docker run --rm -e NODE_ENV=development -e MONGODB_URI=mongodb://127.0.0.1/unused   -e JWT_SECRET=image-check-jwt-secret-image-check-jwt-secret-0123456789   -e ADMIN_EMAIL=admin@signpak.test -e ADMIN_PASSWORD=Admin@12345   --entrypoint sh "$IMAGE" -c '
+  set -e
+  cd /app/uploads
+  ffmpeg -v error -y -f lavfi -i testsrc2=size=1920x1080:rate=30:duration=2 -f lavfi -i sine=frequency=440:duration=2 \
+    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest -metadata location=+24.8607+067.0011/ landscape.mp4
+  ffmpeg -v error -y -i landscape.mp4 -map 0 -c copy -metadata:s:v rotate=90 rotated.mp4
+  node --input-type=module -e "
+    const { transcodeArgs } = await import(\"/app/src/services/media/videoProcessing.js\")
+    const { execFileSync } = await import(\"node:child_process\")
+    execFileSync(\"ffmpeg\", transcodeArgs(\"rotated.mp4\", \"out.mp4\"))
+  "
+  ffprobe -v error -print_format json -show_streams -show_format out.mp4
+  rm -f landscape.mp4 rotated.mp4 out.mp4
+' 2>&1)" || fail "converting a rotated video in the image failed: $converted"
+if contains "$converted" '"codec_type": "audio"'; then fail "the converted video still has sound"; fi
+contains "$converted" '"width": 720' || fail "the converted video is not 720 wide: $converted"
+contains "$converted" '"height": 1280' || fail "the converted video is not 1280 high: $converted"
+if contains "$converted" '+24.8607'; then fail "the converted video still has the location tag"; fi
+pass "a rotated phone video converts to a silent 720x1280 MP4 without location metadata"
+
 # 5. A production run, configured as under Coolify, becomes healthy.
 if [ -n "${MONGODB_URI:-}" ]; then
   NET_ARGS=(--network host)
@@ -133,8 +162,10 @@ contains "$health" '"status":"ok"' || fail "health from outside the container: $
 pass "GET /api/v1/health from outside the container: $health"
 
 logs="$(docker logs "$API" 2>&1)"
-contains "$logs" '"requestTimeoutMs":900000' || fail "the server did not start with the 15-minute request timeout"
-pass "requestTimeout is 900000 ms"
+contains "$logs" '"requestTimeoutMs":1800000' || fail "the server did not start with the 30-minute request timeout"
+pass "requestTimeout is 1800000 ms"
+contains "$logs" 'Video tools available' || fail "the server did not find ffmpeg and ffprobe at startup"
+pass "the server finds ffmpeg and ffprobe at startup"
 if contains "$logs" 'cannot reach the API'; then
   fail "the container-on-loopback warning fired with HOST=0.0.0.0"
 fi
