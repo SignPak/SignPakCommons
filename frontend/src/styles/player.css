@@ -54,6 +54,34 @@
   .recorder-or::before, .recorder-or::after { @apply h-px flex-1 bg-line content-['']; }
   .recorder-upload-hint { @apply mt-3 text-sm leading-relaxed text-muted; }
   .recorder-upload .alert { @apply mt-3; }
+
+  /*
+   * Phase 15: recording on a phone (RecorderPanel's camera view). The camera fills the screen, the
+   * example video (BasePlayer, moved with :has) sits in a corner, and the controls are at the
+   * bottom, clear of the notch and the home bar (safe-area insets, viewport-fit=cover).
+   */
+  html.camera-view-open, html.camera-view-open body { overflow: hidden; }
+  .recorder-video.is-rear { @apply scale-x-100; }
+  .recorder-upright { @apply mb-3 rounded-2xl px-4 py-3 text-center font-ui text-sm font-bold; background-color: var(--danger-soft); color: var(--danger); }
+  .recorder.is-camera-view .recorder-stage { position: fixed; inset: 0; z-index: 60; margin: 0; width: 100%; height: 100dvh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
+  .recorder.is-camera-view .recorder-video:not([controls]) { @apply object-contain; }
+  .recorder.is-camera-view .recorder-status { position: fixed; z-index: 62; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: calc(0.75rem + env(safe-area-inset-left, 0px)); }
+  .phone-camera-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 62; display: grid; justify-items: center; gap: 0.75rem; padding: 2.5rem calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px)); background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.8)); color: #fff; }
+  .phone-camera-bar .alert { @apply w-full max-w-md; }
+  .phone-camera-bar .recorder-upright { @apply mb-0 w-full max-w-md; }
+  .phone-camera-actions { @apply flex flex-wrap items-center justify-center gap-3; }
+  .phone-camera-tool { @apply min-h-11 min-w-11 rounded-full px-4 font-ui text-sm font-bold text-white transition; background: rgb(0 0 0 / 0.6); border: 1px solid rgb(255 255 255 / 0.45); }
+  .phone-camera-tool:disabled { @apply cursor-not-allowed opacity-50; }
+  .phone-record { @apply grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full border-4 border-white bg-transparent transition; }
+  .phone-record span { @apply block h-14 w-14 rounded-full transition-all; background-color: var(--color-danger, #d92d20); }
+  .phone-record.is-stop span { @apply h-7 w-7 rounded-md; }
+  .phone-record:disabled { @apply cursor-not-allowed opacity-40; }
+  .phone-camera-reason { @apply max-w-xs text-center text-sm font-semibold text-white; }
+  .player-grid:has(.recorder.is-camera-view) .base-player { position: fixed; z-index: 63; top: calc(0.75rem + env(safe-area-inset-top, 0px)); right: calc(0.75rem + env(safe-area-inset-right, 0px)); width: min(34vw, 10rem); border-radius: 1rem; }
+  .player-grid:has(.recorder.is-camera-view) .base-player .video-frame { --video-max-h: 32svh; }
+  .player-grid:has(.recorder.is-camera-view) .base-player-controls { display: none; }
+  .player-grid:has(.recorder.is-camera-view) .base-player-big { @apply h-11 w-11 text-base; }
+  .player-grid:has(.recorder.is-example-hidden) .base-player { visibility: hidden; }
   .cooldown .btn-block { @apply mt-6; }
   .cooldown-copy, .cooldown .recorder-copy { @apply mt-4 max-w-xs text-base leading-relaxed text-muted; }
   .cooldown-ring { @apply relative mx-auto my-7 grid h-32 w-32 place-items-center; }
@@ -124,6 +152,7 @@
 @layer components {
   .base-player-loading { @apply absolute inset-0 grid place-content-center px-6 text-center font-ui text-base font-semibold text-white; }
   .toaster { @apply fixed bottom-4 right-4 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-3; }
+  .toaster { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); }
   .toast { @apply relative grid gap-1.5 rounded-2xl border border-line bg-surface p-4 shadow-lift; }
   .toast.is-error { @apply border-danger; }
   .toast.is-success { @apply border-success; }

@@ -34,6 +34,9 @@ export const crossHost = {
   otherSite: `http://127.0.0.1:${CROSS_HOST_WEB_PORT}`,
 }
 
+// Phase 15: phone specs run only in the phone projects; the desktop projects run as before.
+const PHONE_SPECS = /phone-.*\.spec\.js/
+
 export default defineConfig({
   testDir: './tests',
   outputDir: './test-results',
@@ -57,6 +60,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: PHONE_SPECS,
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: {
@@ -68,8 +72,24 @@ export default defineConfig({
         },
       },
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', testIgnore: PHONE_SPECS, use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testIgnore: PHONE_SPECS, use: { ...devices['Desktop Safari'] } },
+    // Phase 15: phones. An Android phone (Chromium, touch, 412×915) with two fake cameras, so
+    // recording and Switch camera run unattended; and an iPhone (WebKit) for the page layout.
+    {
+      name: 'phone-chromium',
+      testMatch: PHONE_SPECS,
+      use: {
+        ...devices['Pixel 7'],
+        launchOptions: {
+          args: [
+            '--use-fake-device-for-media-stream=device-count=2',
+            '--use-fake-ui-for-media-stream',
+          ],
+        },
+      },
+    },
+    { name: 'phone-webkit', testMatch: /phone-layout\.spec\.js/, use: { ...devices['iPhone 13'] } },
   ],
 
   webServer: [

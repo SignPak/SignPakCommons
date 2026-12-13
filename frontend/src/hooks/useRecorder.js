@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRecordings } from '../context/RecordingContext'
+import { otherFacing } from '../utils/camera'
 import { MAX_RECORDING_BYTES, MAX_RECORDING_MB, MAX_RECORDING_SECONDS } from '../utils/limits'
 
 const MIME_CANDIDATES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
@@ -14,7 +15,9 @@ function describeError(error) {
 
 /** Camera + MediaRecorder for one video. The finished take is stored in RecordingContext. */
 export function useRecorder(videoId) {
-  const { recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera } = useRecordings()
+  const {
+    recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount,
+  } = useRecordings()
   const [status, setStatus] = useState('idle') // idle | requesting | recording
   const [error, setError] = useState('')
   const [elapsed, setElapsed] = useState(0)
@@ -27,7 +30,8 @@ export function useRecorder(videoId) {
   const recordedBytes = useRef(0)
   const cancelled = useRef(false)
 
-  const prepare = useCallback(async () => {
+  // Phase 15: `{ phone: true }` asks for the portrait phone camera (RecordingProvider.requestCamera).
+  const prepare = useCallback(async (options) => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError('Recording is not supported in this browser. Try a recent version of Chrome, Edge, Firefox or Safari.')
       return false
@@ -36,7 +40,7 @@ export function useRecorder(videoId) {
     setError('')
     setStatus('requesting')
     try {
-      const media = await requestCamera()
+      const media = await requestCamera(options)
       if (cancelled.current) {
         releaseCamera(media)
         return false
@@ -114,6 +118,36 @@ export function useRecorder(videoId) {
     }
   }, [cameraStream, releaseCamera, saveRecording, videoId])
 
+  /**
+   * Phase 15: the other phone camera (front/back). The old camera is stopped first (many phones
+   * can't open two at once), and the choice is remembered for the session. Not during a take.
+   */
+  const switchCamera = useCallback(async () => {
+    if (recorder.current || status !== 'idle') return false
+    const next = otherFacing(cameraFacing)
+    releaseCamera(preparedStream.current || cameraStream)
+    preparedStream.current = null
+    setCameraFacing(next)
+    setError('')
+    setStatus('requesting')
+    try {
+      preparedStream.current = await requestCamera({ phone: true, facingMode: next })
+      setStatus('idle')
+      return true
+    } catch (caught) {
+      setError(describeError(caught))
+      setStatus('idle')
+      return false
+    }
+  }, [cameraFacing, cameraStream, releaseCamera, requestCamera, setCameraFacing, status])
+
+  /** Phase 15: leaves the phone camera view without recording; the camera is turned off. */
+  const closeCamera = useCallback(() => {
+    if (recorder.current) return
+    releaseCamera(preparedStream.current || cameraStream)
+    preparedStream.current = null
+  }, [cameraStream, releaseCamera])
+
   const stop = useCallback(() => {
     if (recorder.current?.state === 'recording') recorder.current.stop()
   }, [])
@@ -134,5 +168,9 @@ export function useRecorder(videoId) {
   }, [releaseCamera])
 
   // saveUpload: Phase 14, a chosen video file in place of a recording (RecordingProvider).
-  return { recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard, saveUpload }
+  // facingMode, cameraCount, switchCamera, closeCamera: Phase 15, recording on a phone.
+  return {
+    recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard, saveUpload,
+    facingMode: cameraFacing, cameraCount, switchCamera, closeCamera,
+  }
 }
