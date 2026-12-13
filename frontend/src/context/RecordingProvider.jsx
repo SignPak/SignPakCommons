@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { RecordingContext } from './RecordingContext'
+import { cameraConstraints, countCameras, createPortraitStream, readFacing, saveFacing } from '../utils/camera'
 
 const revoke = (recording) => { if (recording?.url) URL.revokeObjectURL(recording.url) }
 
@@ -17,6 +18,12 @@ export default function RecordingProvider({ children }) {
   const cameraRequest = useRef(null)
   const cameraEpoch = useRef(0)
   const [cameraStream, setCameraStream] = useState(null)
+  // Phase 15: the phone camera in use (front or back), remembered for the session, and how many
+  // cameras the device has (read once the camera is allowed, when the list is complete).
+  const [cameraFacing, setFacing] = useState(readFacing)
+  const [cameraCount, setCameraCount] = useState(0)
+  // Portrait crops of a landscape phone camera: stopping one stops its canvas and the camera.
+  const croppedStreams = useRef(new WeakMap())
   useEffect(() => { latest.current = recordings }, [recordings])
 
   const saveRecording = useCallback((videoId, { blob, duration, mimeType }) => {
@@ -59,7 +66,23 @@ export default function RecordingProvider({ children }) {
       : current))
   }, [])
 
-  const requestCamera = useCallback(() => {
+  const setCameraFacing = useCallback((facingMode) => {
+    saveFacing(facingMode)
+    setFacing(facingMode)
+  }, [])
+
+  const stopStream = useCallback((stream) => {
+    const stopCropped = croppedStreams.current.get(stream)
+    if (stopCropped) stopCropped()
+    else stream.getTracks().forEach((track) => track.stop())
+  }, [])
+
+  /**
+   * The camera stream. Desktops (no options) ask exactly as before. On a phone (`phone: true`) the
+   * camera is asked for portrait in the chosen facing; if it still answers in landscape, what is
+   * previewed and recorded is its 9:16 centre crop.
+   */
+  const requestCamera = useCallback(({ phone = false, facingMode } = {}) => {
     const existing = cameraStreamRef.current
     if (existing?.getVideoTracks().some((track) => track.readyState === 'live')) {
       return Promise.resolve(existing)
@@ -67,19 +90,31 @@ export default function RecordingProvider({ children }) {
     if (cameraRequest.current) return cameraRequest.current
 
     const epoch = cameraEpoch.current
-    const request = navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-      audio: false,
-    }).then((stream) => {
+    const constraints = phone ? cameraConstraints({ phone, facingMode: facingMode ?? readFacing() }) : cameraConstraints()
+    const request = navigator.mediaDevices.getUserMedia(constraints).then(async (camera) => {
+      let stream = camera
+      if (phone) {
+        countCameras(navigator.mediaDevices).then(setCameraCount)
+        const { width = 0, height = 0 } = camera.getVideoTracks()[0]?.getSettings?.() ?? {}
+        if (width > height) {
+          const cropped = await createPortraitStream(camera).catch(() => null)
+          if (cropped) {
+            stream = cropped.stream
+            croppedStreams.current.set(stream, cropped.stop)
+          }
+        }
+      }
       if (epoch !== cameraEpoch.current) {
-        stream.getTracks().forEach((track) => track.stop())
+        stopStream(stream)
+        camera.getTracks().forEach((track) => track.stop())
         throw new Error('Camera request was cancelled.')
       }
       cameraStreamRef.current = stream
       setCameraStream(stream)
-      stream.getVideoTracks().forEach((track) => {
+      camera.getVideoTracks().forEach((track) => {
         track.addEventListener('ended', () => {
           if (cameraStreamRef.current !== stream) return
+          stopStream(stream)
           cameraStreamRef.current = null
           setCameraStream(null)
         }, { once: true })
@@ -90,29 +125,31 @@ export default function RecordingProvider({ children }) {
     })
     cameraRequest.current = request
     return request
-  }, [])
+  }, [stopStream])
 
   const releaseCamera = useCallback((stream = cameraStreamRef.current) => {
     if (!stream) return
-    stream.getTracks().forEach((track) => track.stop())
+    stopStream(stream)
     if (cameraStreamRef.current === stream) {
       cameraStreamRef.current = null
       setCameraStream(null)
     }
-  }, [])
+  }, [stopStream])
 
   // Different person logged in on this tab: drop whatever the previous one recorded.
   const userId = user?.id
   useEffect(() => () => {
     cameraEpoch.current += 1
     cameraRequest.current = null
-    cameraStreamRef.current?.getTracks().forEach((track) => track.stop())
+    if (cameraStreamRef.current) stopStream(cameraStreamRef.current)
     cameraStreamRef.current = null
     setCameraStream(null)
     Object.values(latest.current).forEach(revoke)
     setRecordings({})
-  }, [userId])
+  }, [userId, stopStream])
 
-  const value = useMemo(() => ({ recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera }), [recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera])
+  const value = useMemo(() => ({
+    recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount,
+  }), [recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount])
   return <RecordingContext.Provider value={value}>{children}</RecordingContext.Provider>
 }

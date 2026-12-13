@@ -209,9 +209,10 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
                 {formatTime(Math.max(time - trimRange.start, 0))} / {formatTime(trimRange.end - trimRange.start)}
               </span>
             </ResponsiveVideo>
-            {isUpload && <p className="editor-note">Sound is removed when you upload.</p>}
           </div>
           )}
+          {/* Below the black stage, not inside it, so it is readable (QA-20, found at phone size in Phase 15). */}
+          {isUpload && !previewFailed && <p className="editor-note">Sound is removed when you upload.</p>}
         </div>
 
         <aside className="editor-side">

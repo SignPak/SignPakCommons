@@ -142,6 +142,16 @@ describe('the editor for an uploaded file', () => {
     expect(screen.getByText('Edit your video')).toBeTruthy()
   })
 
+  it('QA-20: the sound note is below the black preview, not on it, and is not shown when there is no preview', () => {
+    const { unmount } = renderEditor(upload())
+    const note = screen.getByText('Sound is removed when you upload.')
+    expect(note.closest('.editor-stage')).toBeNull()
+    expect(document.querySelector('.editor-stage').compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+    renderEditor(upload({ previewable: false, duration: null, edit: { start: 0, end: null, mirrored: false } }))
+    expect(screen.queryByText('Sound is removed when you upload.')).toBeNull()
+  })
+
   it('FR13.8: Submit stays disabled until “I recorded it myself” is ticked, and says why next to it', () => {
     renderEditor(upload())
     const submit = screen.getByRole('button', { name: /Submit video/ })

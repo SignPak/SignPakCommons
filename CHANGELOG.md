@@ -7,6 +7,37 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 15: recording on a phone (1.0.19 / 1.0.22), 2026-12-13
+
+- **Phone mode** (a touch screen up to about 900 px wide, or a sideways phone): Start recording
+  opens a **full-screen camera** with the example video in a small corner window (Hide example /
+  Show example), and Record, Switch camera and Close camera at the bottom, clear of the notch and
+  the home bar. Record counts down 3, 2, 1 as before. The page behind doesn't scroll, and the
+  screen is kept awake while recording (Wake Lock, where the browser has it).
+- **Portrait recordings:** a phone asks for its camera at 720×1280 (9:16), without sound. A camera
+  that still answers in landscape is centre-cropped to 9:16 through a canvas, so every phone
+  recording is taller than it is wide.
+- **Sideways phone:** "Turn your phone upright to record". Record is disabled (the message is
+  its description) and a running countdown waits until the phone is upright again. The page
+  does not lock the screen's orientation.
+- **Switch camera** (front/back): shown before recording and between takes; disabled during a
+  take, with "You can switch cameras before you record or between takes."; hidden on a phone
+  with one camera. The old camera is stopped before the other is opened, and the choice is
+  remembered for the session. The front camera's preview is mirrored, the back camera's is not;
+  the saved recording is never mirrored.
+- **Every contributor page fits a phone**, checked at 360×800 and 412×915: the header fits on one
+  line at 360 px, round header buttons keep their 44 px, and on touch screens the password eye
+  button and the library's sort menu are 44 px too. The site uses `viewport-fit=cover` with
+  safe-area padding.
+- **Fixed:** the editor's "Sound is removed when you upload." (Phase 14) sat on the black
+  preview, in muted text that failed contrast; it is now below the preview.
+- **Desktops are unchanged:** the same camera request (1280×720, front), the same flow and the
+  same layout.
+- Tests: FU-125–FU-154 and E-37–E-43. Two new Playwright projects, `phone-chromium` (Pixel 7,
+  two fake cameras) and `phone-webkit` (iPhone 13), run only the `phone-*.spec.js` files; the
+  desktop projects run as before. Real phones are checked by hand with the checklist in
+  `docs/phase-reports/PHASE-15.md`.
+
 ## Phase 14: upload a video file instead of recording (1.0.19 / 1.0.21), 2026-12-13
 
 - On a video's page, contributors can choose **"Upload a video file"** next to recording (MP4,

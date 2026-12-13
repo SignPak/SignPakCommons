@@ -77,6 +77,10 @@
   .field-password-input { padding-right: 3.25rem; }
   .password-visibility-toggle { @apply absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-panel hover:text-heading focus-visible:outline-2 focus-visible:outline-offset-2; }
   .password-visibility-toggle svg { @apply h-5 w-5; }
+  /* Phase 15: on touch screens the eye button is a full 44 px target (still inside the input's 3.25rem padding). */
+  @media (pointer: coarse) {
+    .password-visibility-toggle { @apply right-1.5 h-11 w-11; }
+  }
   .header-avatar-link { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2; }
 
   .panel { @apply rounded-3xl border border-line bg-surface p-6 shadow-soft sm:p-8; }

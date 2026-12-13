@@ -1,6 +1,8 @@
 /* Page frame: shell width, header, footer and generic page states. */
 @layer components {
   .app { @apply min-h-screen overflow-x-clip; }
+  /* Phase 15 (viewport-fit=cover): keep content clear of a phone's notch and rounded corners when sideways. 0 elsewhere. */
+  .app { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
   .shell { @apply mx-auto w-[calc(100%-2.5rem)] max-w-[1200px] lg:w-[calc(100%-4rem)]; }
   .page { @apply pb-24; }
   .boot { @apply grid min-h-screen place-items-center bg-page text-base text-muted; }
@@ -42,6 +44,16 @@
     .notif-panel { @apply fixed left-4 right-4 top-[calc(72px+0.75rem)] w-auto max-w-none; }
   }
   .menu-toggle { @apply grid h-11 w-11 place-items-center rounded-full text-xl text-heading hover:bg-panel md:hidden; }
+  /* Phase 15: the header's round buttons keep their 44 px on narrow phones instead of being squeezed. */
+  .theme-toggle, .notif-trigger, .menu-toggle { @apply shrink-0; }
+  /* Phase 15: at 360–399 px (small Android phones) the header fits on one line. */
+  @media (max-width: 399px) {
+    .site-header-bar { @apply gap-2; }
+    .site-actions { @apply gap-1; }
+    .site-header-bar .brand { @apply gap-1.5 text-xl; }
+    .site-header-bar .brand-mark { @apply h-8 w-9; }
+    .site-actions .btn { @apply gap-1.5 px-4; }
+  }
   .mobile-nav { @apply mx-auto mb-4 grid w-[calc(100%-2.5rem)] gap-1 rounded-2xl border border-line bg-surface p-2 shadow-lift md:hidden; }
   .mobile-nav a, .mobile-nav button { @apply rounded-xl px-4 py-3 text-left font-ui text-base font-semibold text-heading hover:bg-panel; }
 

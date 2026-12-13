@@ -379,3 +379,27 @@ format can differ from camera recordings (`backend/docs/DATASET.md`).
 
 **Suggested:** if the SRS lists the export's columns (entry 10's optional sentence), add
 "and whether it was recorded in the browser or uploaded as a file".
+
+## 15. FR13.4: recording on a phone (Phase 15)
+
+**Current text:** FR13.4 describes recording with the device camera, with a three-second
+countdown. Nothing is said about phones, orientation or which camera is used.
+
+**Now:**
+- On a phone, recording happens in a full-screen camera view, with the example video in a small
+  corner window that can be hidden, and the controls at the bottom.
+- Phone recordings are **portrait (9:16)**: the camera is asked for 720×1280, and a camera that
+  answers in landscape is centre-cropped. A phone held sideways cannot start recording, and the
+  countdown waits until it is upright.
+- The contributor can switch between the front and back camera before recording and between
+  takes (not during one). The front camera's preview is mirrored; recordings never are.
+- The screen is kept awake while recording. Desktops record as before.
+
+**Suggested:** after FR13.4 add:
+
+> "**FR13.4a:** On a phone, the system shall record in portrait (9:16), shall not start a
+> recording while the phone is held sideways, and shall let the contributor choose the front or
+> back camera before each take."
+
+And in §9 Contributor Testing: "Recording on an Android phone and an iPhone (portrait, both
+cameras)".

@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 14** (backend 1.0.19, frontend 1.0.21):
+Counts as of **Phase 15** (backend 1.0.19, frontend 1.0.22):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
 | Unit (backend) | `backend/tests/unit/` | 42 | 255 |
 | Integration (backend) | `backend/tests/integration/` | 25 | 179 |
 | Security (backend) | `backend/tests/security/` | 9 | 87 |
-| Unit (frontend) | `frontend/test/unit/` | 21 | 124 |
+| Unit (frontend) | `frontend/test/unit/` | 25 | 154 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 126 |
-| End-to-end | `e2e/tests/` | 18 | 108 (36 tests × 3 browsers; the editor's axe check, the record flow and the upload limit run in Chromium only) |
-| **Total** | | **125** | **879** |
+| End-to-end | `e2e/tests/` | 20 | 117 (36 tests × 3 desktop browsers, of which the editor's axe check, the record flow and the upload limit run in Chromium only; plus, from Phase 15, the 5 phone-recording tests on an Android phone and the 2 phone-layout tests on an Android phone and an iPhone) |
+| **Total** | | **131** | **918** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -657,6 +657,36 @@ a new route cannot be added without an access decision.
 | FU-122 | `videoFile.test.js` | FR13.7: a recording keeps the recording limits; an uploaded file has its own size limit and the 10-minute length | FR13.7 | — (Phase 14) | unit |
 | FU-123 | `UploadQueueProvider.test.jsx` | FR13.8: an uploaded video file goes to the file route with the declaration and trim, then shows “Processing on the server…” until it is accepted | FR13.8 | — (Phase 14) | unit |
 | FU-124 | `UploadQueueProvider.test.jsx` | FR13.7: an uploaded file over the file size limit is refused before uploading | FR13.7 | — (Phase 14) | unit |
+| FU-125 | `camera.test.js` | FR13.4: on a desktop the camera request is exactly the one used before phone recording | FR13.4 | — (Phase 15) | unit |
+| FU-126 | `camera.test.js` | FR13.4: on a phone the camera is asked for portrait 720×1280 (9:16), the chosen camera, and no sound | FR13.4 | — (Phase 15) | unit |
+| FU-127 | `camera.test.js` | FR13.4: phone mode means a touch screen at most about 900 px wide, or a sideways phone | FR13.4 | — (Phase 15) | unit |
+| FU-128 | `camera.test.js` | FR13.4: a 1280×720 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-129 | `camera.test.js` | FR13.4: a 640×480 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-130 | `camera.test.js` | FR13.4: a 1920×1080 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-131 | `camera.test.js` | FR13.4: a 2560×1440 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-132 | `camera.test.js` | FR13.4: a 720×1600 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-133 | `camera.test.js` | FR13.4: the chosen camera is remembered for the session, and anything else reads as the front camera | FR13.4 | — (Phase 15) | unit |
+| FU-134 | `camera.test.js` | FR13.4: cameras are counted from the device list, and an unreadable list counts none | FR13.4 | — (Phase 15) | unit |
+| FU-135 | `camera.test.js` | FR13.4: a landscape camera is drawn through a canvas into a portrait stream, and stopping it stops the camera | FR13.4 | — (Phase 15) | unit |
+| FU-136 | `camera.test.js` | FR13.4: by default the crop is redrawn about 30 times a second, and a camera picture that never arrives is refused | FR13.4 | — (Phase 15) | unit |
+| FU-137 | `phoneHooks.test.jsx` | FR13.4: useMediaQuery follows the browser, and is false where matchMedia is missing | FR13.4 | — (Phase 15) | unit |
+| FU-138 | `phoneHooks.test.jsx` | FR13.4: the screen is kept awake while recording, released afterwards, and asked again when the tab comes back | FR13.4 | — (Phase 15) | unit |
+| FU-139 | `phoneHooks.test.jsx` | FR13.4: without the Wake Lock API, or when it is refused, recording goes on | FR13.4 | — (Phase 15) | unit |
+| FU-140 | `phoneCamera.test.jsx` | FR13.4: a desktop asks for the camera exactly as before and records its stream as it comes | FR13.4 | — (Phase 15) | unit |
+| FU-141 | `phoneCamera.test.jsx` | FR13.4: on a phone a portrait camera is recorded as it comes, and a landscape one through the 9:16 crop | FR13.4 | — (Phase 15) | unit |
+| FU-142 | `phoneCamera.test.jsx` | FR13.4: switching camera stops the old camera before asking for the other one, and the choice lasts the session | FR13.4 | — (Phase 15) | unit |
+| FU-143 | `phoneCamera.test.jsx` | FR13.4: a remembered back camera is the one asked for next time in this session | FR13.4 | — (Phase 15) | unit |
+| FU-144 | `phoneCamera.test.jsx` | FR13.4: the cameras are counted once the camera is allowed, and a failed switch says why | FR13.4 | — (Phase 15) | unit |
+| FU-145 | `PhoneRecorder.test.jsx` | FR13.4: Start recording opens the full-screen camera first; Record then counts down and starts | FR13.4 | — (Phase 15) | unit |
+| FU-146 | `PhoneRecorder.test.jsx` | FR13.4: a sideways phone shows "Turn your phone upright to record", disables Record and pauses the countdown | FR13.4 | — (Phase 15) | unit |
+| FU-147 | `PhoneRecorder.test.jsx` | FR13.4: sideways, the Record button is disabled and says why, before and inside the camera view | FR13.4 | — (Phase 15) | unit |
+| FU-148 | `PhoneRecorder.test.jsx` | FR13.4: Switch camera is hidden with one camera, and with two it switches before recording and between takes | FR13.4 | — (Phase 15) | unit |
+| FU-149 | `PhoneRecorder.test.jsx` | FR13.4: the front camera preview is mirrored and the back camera preview is not | FR13.4 | — (Phase 15) | unit |
+| FU-150 | `PhoneRecorder.test.jsx` | FR13.4: the example video in the corner can be hidden and shown again | FR13.4 | — (Phase 15) | unit |
+| FU-151 | `PhoneRecorder.test.jsx` | FR13.4: the screen is kept awake while recording on a phone | FR13.4 | — (Phase 15) | unit |
+| FU-152 | `PhoneRecorder.test.jsx` | FR13.4: closing the camera releases it and leaves the full-screen view | FR13.4 | — (Phase 15) | unit |
+| FU-153 | `PhoneRecorder.test.jsx` | FR13.4: a desktop keeps the old flow: no full-screen view, no Switch camera and no upright message | FR13.4 | — (Phase 15) | unit |
+| FU-154 | `FileUpload.test.jsx` | QA-20: the sound note is below the black preview, not on it, and is not shown when there is no preview | QA-20 | — (Phase 15) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -787,6 +817,13 @@ API with an in-memory database.
 | E-34 | `admin-upload-ux.spec.js` | QA-20: each disabled control in “Add a base video” says why, next to it, through aria-describedby, with no serious axe problems | QA-20 | — (Phase 13) | E2E |
 | E-35 | `file-upload.spec.js` | FR13.8: choose a video file, trim it, tick the declaration and submit; it is accepted and stored as an upload | FR13.8 | — (Phase 14) | E2E |
 | E-36 | `file-upload.spec.js` | FR13.7: a video file over 300 MB is refused in the browser with the limit, and nothing is uploaded | FR13.7 | — (Phase 14) | E2E |
+| E-37 | `phone-recording.spec.js` | FR13.4: on a phone the camera fills the screen with the example in a corner; the take is portrait, the screen stays awake, and it is submitted | FR13.4 | — (Phase 15) | E2E |
+| E-38 | `phone-recording.spec.js` | FR13.4: a phone camera that answers in landscape is cropped to 9:16, so the recording is still portrait | FR13.4 | — (Phase 15) | E2E |
+| E-39 | `phone-recording.spec.js` | FR13.4: Switch camera stops the old camera first, shows the back camera unmirrored, is off during a take, and is remembered for the session | FR13.4 | — (Phase 15) | E2E |
+| E-40 | `phone-recording.spec.js` | FR13.4: a sideways phone cannot record: the message shows, Record is disabled and the countdown waits until it is upright | FR13.4 | — (Phase 15) | E2E |
+| E-41 | `phone-recording.spec.js` | QA-20: the full-screen camera view has no serious accessibility problems | QA-20 | — (Phase 15) | E2E |
+| E-42 | `phone-layout.spec.js` | FR13.4: every contributor page fits 360×800 and 412×915: no sideways scrolling, nothing cut off, and 44 px tap targets | FR13.4 | — (Phase 15) | E2E |
+| E-43 | `phone-layout.spec.js` | QA-20: every contributor page has no serious accessibility problems at 360×800 and 412×915 | QA-20 | — (Phase 15) | E2E |
 
 ## 7. Gaps to close in later phases
 
@@ -810,6 +847,7 @@ Drive upload`) and a row here.
 | FR13.13 (contact delivery) | **Phase 12: contact messages through Brevo.** U-223–U-235 and I-168–I-169: the email to the team inbox (escaped HTML, plain text, single-line subject capped at 200 characters, every `CONTACT_INBOX_EMAIL` address a recipient, reply-to the visitor), a Brevo failure as 502 `CONTACT_DELIVERY_FAILED` with a log line that holds neither the message nor the visitor's email, the capture driver's contact record, and the `CONTACT_INBOX_EMAIL` production guard. The existing contact suites now deliver through the capture driver too, so every contact test goes through `emailService.sendContact`. The Docker image check starts the image with `CONTACT_INBOX_EMAIL` set. | 12 |
 | FR13.11, QA-20 (admin uploads) | **Phase 13: the admin upload forms.** FU-96–FU-106, FI-78 and E-32–E-34: "Apply changes and upload" processes and uploads in one click with one progress display, the auto-poster checkbox works as soon as a file is chosen (frame from the processed video), every disabled control says why next to it through `aria-describedby`, and a processing failure is shown in the form with the file kept; the same for the demo-video upload. `admin-video-tool.spec.js` (E-17) now finds the form by its name and clicks "Apply changes" by its exact name, since the main button's label changes; what it checks is unchanged. | 13 |
 | FR13.7, FR13.8, SE-10 (uploaded video files) | **Phase 14: a contributor uploads a video file instead of recording.** U-236–U-255 (the ffmpeg arguments, the probe, the time limit, cancelling, the conversion queue, temporary files, the Dockerfile and the new settings; U-214 now expects the 30-minute default), I-170–I-179 (real ffprobe and ffmpeg on small fixtures: no sound, rotation applied, short side 720, no location metadata, 413, 422 without the declaration or for a non-video, the probed length, the `source` column, no original name), S-26–S-29 and the new access-matrix route (contributors only, consent, B6 disguises, the rate limit), FU-107–FU-124, FI-79 and E-35–E-36. The two backend export tests (I-126–I-159 range) and `admin-export.spec.js` expect the new `source` column, `camera` for recordings and older rows. | 14 |
+| FR13.4, QA-20 (recording on a phone) | **Phase 15: recording on a phone.** FU-125–FU-153 (the portrait camera request, the desktop request unchanged, the 9:16 crop and its canvas, the remembered camera, the camera count, Wake Lock, the media queries; the full-screen camera view, Record and its countdown, the sideways phone, Switch camera, the mirrored front preview, hide/show example, Close camera, and the desktop flow unchanged), FU-154 (the editor's sound note off the black preview, found by the phone axe check), E-37–E-41 (Android phone, two fake cameras: the full-screen view and corner example, a portrait take submitted, a landscape camera cropped, Switch camera, the sideways phone, axe on the camera view) and E-42–E-43 (every contributor page at 360×800 and 412×915 on an Android phone and an iPhone: no sideways scroll, nothing cut off, 44 px targets, axe). Real phones are checked by hand (`docs/phase-reports/PHASE-15.md`). | 15 |
 
 ## 8. Running the suites
 
