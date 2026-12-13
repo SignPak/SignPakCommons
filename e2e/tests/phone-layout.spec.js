@@ -61,3 +61,19 @@ test('QA-20: every contributor page has no serious accessibility problems at 360
   const editor = await eachSize(page, [null], seriousProblems)
   expect({ ...signedOut, ...signedIn, ...editor }, 'serious accessibility problems at phone size').toEqual({})
 })
+
+test('FR13.4: the pages still fit a phone when the site fonts have not loaded and a wide fallback font is drawn', async ({ page, request, playwright }, testInfo) => {
+  test.setTimeout(180_000)
+  // The E2E runs stub Google Fonts (support/test.js), so pages are drawn in the machine's fallback
+  // font; Windows' fallbacks are narrow. This forces a wide one (Verdana, or DejaVu Sans on Linux,
+  // the same design), as a slow or blocked font download would on some devices.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style')
+    style.textContent = '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; }'
+    document.head.append(style)
+  }))
+  const signedOut = await eachSize(page, SIGNED_OUT, layoutProblems)
+  const { paths } = await contributorPages(page, request, playwright, testInfo, 'phone-font')
+  const signedIn = await eachSize(page, paths, layoutProblems)
+  expect({ ...signedOut, ...signedIn }, 'layout problems with a wide fallback font').toEqual({})
+})

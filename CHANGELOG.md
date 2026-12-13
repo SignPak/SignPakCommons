@@ -27,13 +27,15 @@ Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never r
   the saved recording is never mirrored.
 - **Every contributor page fits a phone**, checked at 360×800 and 412×915: the header fits on one
   line at 360 px, round header buttons keep their 44 px, and on touch screens the password eye
-  button and the library's sort menu are 44 px too. The site uses `viewport-fit=cover` with
-  safe-area padding.
+  button and the library's sort menu are 44 px too. Below 640 px the header's sign-up button
+  reads "Sign up" (it stays "Get started" on wider screens), and below 400 px the landing hero is
+  smaller, so both fit even before the site's fonts load. The site uses `viewport-fit=cover`
+  with safe-area padding.
 - **Fixed:** the editor's "Sound is removed when you upload." (Phase 14) sat on the black
   preview, in muted text that failed contrast; it is now below the preview.
 - **Desktops are unchanged:** the same camera request (1280×720, front), the same flow and the
   same layout.
-- Tests: FU-125–FU-154 and E-37–E-43. Two new Playwright projects, `phone-chromium` (Pixel 7,
+- Tests: FU-125–FU-154 and E-37–E-44. Two new Playwright projects, `phone-chromium` (Pixel 7,
   two fake cameras) and `phone-webkit` (iPhone 13), run only the `phone-*.spec.js` files; the
   desktop projects run as before. Real phones are checked by hand with the checklist in
   `docs/phase-reports/PHASE-15.md`.

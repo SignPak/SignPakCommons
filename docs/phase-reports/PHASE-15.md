@@ -80,7 +80,7 @@ message. A unit test (FU-153) and the unchanged desktop E2E runs check this. The
 
 ## Every contributor page at phone size
 
-E-42 and E-43 open every page a contributor uses (landing, log in, sign up, forgot password,
+E-42–E-44 open every page a contributor uses (landing, log in, sign up, forgot password,
 FAQ, how it works, library, a category, a video, the editor and My space) at 360×800 and
 412×915, on an Android phone (Chromium) and an iPhone (WebKit), and check:
 
@@ -97,6 +97,14 @@ They found, and this phase fixes:
 | The password "Show password" button was 36×36 px | 44×44 px on touch screens (`pointer: coarse`), still inside the field's padding |
 | The library's sort menu was 43 px tall | 44 px on touch screens |
 | The editor's "Sound is removed when you upload." (Phase 14) failed colour contrast: muted text on the black preview | Moved below the preview (FU-154); not shown when there is no preview |
+| On CI (Linux), signed-out pages: "Get started ↗" pushed the menu button 11–44 px past the edge at 360 and 412 px, and the landing hero's "Contribute." was wider than a 360 px screen | Below 640 px (where "Log in" is already in the menu) the header button reads **"Sign up"**; below 400 px the hero heading is 48 px; display headings break a word rather than overflow. E-44 keeps this checked |
+
+**Why only CI saw the last row.** The E2E runs stub Google Fonts (`e2e/support/test.js`), so
+pages are drawn in the machine's fallback font. Windows' fallbacks are narrow; Linux's (DejaVu
+Sans) is wide, as a slow or blocked font download can be on a real device. The first CI run
+failed E-42 in both phone projects on exactly this. Rather than wait for fonts in the test, the
+header and hero now fit with a wide font, and **E-44** forces one (Verdana, or DejaVu Sans on
+Linux, the same design) so the check no longer depends on the machine.
 
 The size changes are limited to touch screens or narrow windows, so desktops look the same.
 
@@ -116,7 +124,7 @@ The size changes are limited to touch screens or narrow windows, so desktops loo
 - `player.css`: the camera view, the corner example and the bottom bar.
 - `index.html`: `viewport-fit=cover`; `.app` and the upload toaster keep clear of the safe areas.
 
-Main chunk: 274.14 kB (was 271.87 kB; limit 300 kB).
+Main chunk: 274.29 kB (was 271.87 kB; limit 300 kB).
 
 ## Tests
 
@@ -136,7 +144,7 @@ Main chunk: 274.14 kB (was 271.87 kB; limit 300 kB).
     reason during a take, remembered after leaving the page); the sideways message, the disabled
     Record and the held countdown; axe on the camera view.
   - `phone-webkit`: iPhone 13. Runs `phone-layout.spec.js` only (no fake camera in WebKit).
-  - `phone-layout.spec.js` (E-42–E-43) runs in both phone projects.
+  - `phone-layout.spec.js` (E-42–E-44) runs in both phone projects.
 - The fake cameras don't report a facing, so the E2E test checks which facing was **asked for**
   and that the old camera was stopped first; the real phones below check that the back camera is
   the one that opens.
@@ -184,8 +192,8 @@ are supported. Tick each cell, or write what happened.
 | Frontend `npm run lint` | clean, 0 problems |
 | Frontend `npm test` | 35 files, 280 tests, 280 passed (unit 154, integration 126) |
 | Frontend `npm run test:coverage` | 280 passed; statements 66.65%, branches 60.48%, functions 59.6%, lines 70.29% (were 60.69 / 57.02 / 55.5 / 63.83); every floor met, none lowered |
-| Frontend `npm run build` / `npm run check:bundle` | main chunk 274.14 kB (limit 300 kB) |
-| E2E full suite (`npm run e2e`): three desktop browsers and both phones | 117 cases: 110 passed, 7 skipped (the same Chromium-only and Windows-WebKit skips as before), 0 failed |
+| Frontend `npm run build` / `npm run check:bundle` | main chunk 274.29 kB (limit 300 kB) |
+| E2E full suite (`npm run e2e`): three desktop browsers and both phones | 119 cases: 112 passed, 7 skipped (the same Chromium-only and Windows-WebKit skips as before), 0 failed (after the header fix; the first run, before E-44, was 110 passed, 7 skipped) |
 | Docker image (`docker build` + `deploy/scripts/check-docker-image.sh`) | all checks passed (backend unchanged) |
 | `npm audit --omit=dev --audit-level=high` | backend 0, frontend 0, e2e 0 vulnerabilities |
 

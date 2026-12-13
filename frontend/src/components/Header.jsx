@@ -63,8 +63,10 @@ export default function Header() {
               <ButtonLink variant="ghost" to={paths.login} className="hide-on-mobile">
                 Log in
               </ButtonLink>
-              <ButtonLink to={paths.signup}>
-                Get started <Arrow />
+              {/* Phase 15: on a phone the bar has room for a short label only (with any font). */}
+              <ButtonLink to={paths.signup} className="header-signup">
+                <span className="header-signup-long">Get started <Arrow /></span>
+                <span className="header-signup-short">Sign up</span>
               </ButtonLink>
             </>
           )}

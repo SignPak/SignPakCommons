@@ -46,6 +46,10 @@
   .menu-toggle { @apply grid h-11 w-11 place-items-center rounded-full text-xl text-heading hover:bg-panel md:hidden; }
   /* Phase 15: the header's round buttons keep their 44 px on narrow phones instead of being squeezed. */
   .theme-toggle, .notif-trigger, .menu-toggle { @apply shrink-0; }
+  /* Phase 15: below 640 px (where "Log in" moves to the menu) the sign-up button reads "Sign up". */
+  .header-signup-long { @apply hidden items-center gap-2.5 sm:inline-flex; }
+  .header-signup-short { @apply sm:hidden; }
+  .site-header-bar .brand { @apply shrink-0; }
   /* Phase 15: at 360–399 px (small Android phones) the header fits on one line. */
   @media (max-width: 399px) {
     .site-header-bar { @apply gap-2; }

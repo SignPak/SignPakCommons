@@ -8,6 +8,9 @@
   .display-lg { font-size: clamp(2.5rem, 5.2vw, 4rem); }
   .display-md { font-size: clamp(2rem, 3.6vw, 2.75rem); }
   .display-sm { font-size: 1.75rem; line-height: 1.05; }
+  /* Phase 15: a long word never runs off a phone screen, whatever font has loaded; 360–399 px phones get a smaller hero. */
+  .display { overflow-wrap: break-word; }
+  @media (max-width: 399px) { .display-xl { font-size: 3rem; } }
   .lede { @apply mt-4 max-w-xl text-lg leading-relaxed text-muted; }
   .eyebrow { @apply mb-4 inline-flex items-center gap-3 font-ui text-[0.8125rem] font-bold uppercase tracking-[.14em] text-secondary-ink; }
   .eyebrow::before { content: ''; @apply h-0.5 w-6 bg-current; }
