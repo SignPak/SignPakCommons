@@ -205,6 +205,16 @@ and `glob`; CI's gate is `--omit=dev`.
 
 Locally, the E2E runs used `E2E_API_PORT=5299` (Windows reserves 5041–5140); CI uses the default.
 
+### CI: a race in an existing test
+
+The first CI run failed one case in the backend coverage step (the integration step passed it):
+"B5: the client leaving part-way closes the MongoDB cursor within 2 s". The cursor had closed;
+the "export cancelled" log line had not been written yet. mongod drops the cursor as soon as it
+handles `killCursors`, while the API logs the cancel only after the driver's reply, and the test
+checked the log the instant the cursor count dropped. With driver 7 that window became easy to hit.
+The test now waits, within the same 2 s, for both; its assertions are unchanged (no retry, no
+longer timeout).
+
 ## Deploying (to do on the server)
 
 1. **Traefik:** Coolify → Servers → the server → Proxy → Configuration. Change the two lines

@@ -127,14 +127,18 @@ describe('B5: a cancelled export releases its cursor', () => {
     const chunk = await abortAfterFirstChunk('/admin/submissions/export?format=csv')
     assert.equal(chunk.subarray(0, 3).toString('hex'), 'efbbbf', 'the download had started')
 
+    // Both must happen within the 2 s: mongod drops the cursor when it handles killCursors, and
+    // the API logs the cancel only after the driver's reply, a moment later. Checking the log the
+    // instant the count drops raced that reply (seen on CI with MongoDB driver 7).
+    const cancelLogged = () => info.mock.calls.some((call) => call.arguments[1] === 'Submissions export cancelled by the client')
     const deadline = Date.now() + 2000
     let open = await openCursors()
-    while (open > before && Date.now() < deadline) {
+    while ((open > before || !cancelLogged()) && Date.now() < deadline) {
       await delay(50)
       open = await openCursors()
     }
     assert.equal(open, before, `open cursors: ${open} after the abort, ${before} before the request`)
-    assert.ok(info.mock.calls.some((call) => call.arguments[1] === 'Submissions export cancelled by the client'), 'the cancel is logged at info')
+    assert.ok(cancelLogged(), 'the cancel is logged at info')
     assert.equal(error.mock.callCount(), 0, 'a cancelled download is not logged as an error')
 
     const next = await admin.get(`/admin/submissions/export?format=json&userId=${exact.id}`, { raw: true })
