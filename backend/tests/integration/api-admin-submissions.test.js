@@ -14,7 +14,7 @@ let admin, createVerifiedUser, mongoose
 let food, greetings, videoA, videoB, videoC
 const people = {}
 
-const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver']
+const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source']
 const URDU_TITLE = 'سلام, "دوست"'
 
 /** Minimal RFC 4180 reader for the checks below. */

@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRecorder } from '../hooks/useRecorder'
 import { formatTime } from '../utils/format'
-import { MAX_RECORDING_SECONDS } from '../utils/limits'
+import { ACCEPTED_VIDEO_FILES, MAX_FILE_UPLOAD_MB, MAX_RECORDING_SECONDS, videoFileProblem, videoLengthProblem } from '../utils/limits'
+import { readVideoFile } from '../utils/videoFile'
 import { Alert, Arrow, Button } from './ui'
 
-/** Camera preview, record/stop, delete and re-record for one video. */
-export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit }) {
-  const { recording, status, error, notice, elapsed, stream, prepare, start, stop, discard } = useRecorder(video.id)
+/**
+ * Camera preview, record/stop, delete and re-record for one video. With `allowFileUpload`
+ * (contributors), a video file can be chosen instead (Phase 14): it is checked here (type, size,
+ * length), then opens in the same editor as a recording.
+ */
+export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit, allowFileUpload = false }) {
+  const { recording, status, error, notice, elapsed, stream, prepare, start, stop, discard, saveUpload } = useRecorder(video.id)
   const live = useRef(null)
+  const fileInput = useRef(null)
   const countdownTimer = useRef(null)
   const starting = useRef(false)
   const [countdown, setCountdown] = useState(null)
+  const [fileError, setFileError] = useState('')
+  const [readingFile, setReadingFile] = useState(false)
 
   useEffect(() => { 
     if (live.current) live.current.srcObject = stream 
@@ -50,6 +58,28 @@ export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit })
       countdownTimer.current = setTimeout(tick, 1000)
     }
     countdownTimer.current = setTimeout(tick, 1000)
+  }
+
+  const chooseFile = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const problem = videoFileProblem(file)
+    if (problem) {
+      setFileError(problem)
+      return
+    }
+    setFileError('')
+    setReadingFile(true)
+    const { duration, previewable } = await readVideoFile(file)
+    setReadingFile(false)
+    const tooLong = videoLengthProblem(duration)
+    if (tooLong) {
+      setFileError(tooLong)
+      return
+    }
+    saveUpload(video.id, { file, duration, previewable })
+    onSaveAndEdit()
   }
 
   return (
@@ -92,6 +122,34 @@ export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit })
       <Button block className="recorder-save" disabled={!recording || isRecording} onClick={onSaveAndEdit}>
         Save and edit video <Arrow />
       </Button>
+
+      {allowFileUpload && (
+        <div className="recorder-upload">
+          <p className="recorder-or"><span>or</span></p>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={ACCEPTED_VIDEO_FILES}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Video file to upload"
+            onChange={chooseFile}
+          />
+          <Button
+            variant="outline"
+            block
+            onClick={() => fileInput.current?.click()}
+            disabled={isRecording || busy || readingFile}
+            aria-describedby="recorder-upload-hint"
+          >
+            {readingFile ? 'Reading the video…' : 'Upload a video file'}
+          </Button>
+          <p id="recorder-upload-hint" className="recorder-upload-hint">
+            Already filmed yourself signing? Choose an MP4, MOV or WebM video, up to {MAX_FILE_UPLOAD_MB} MB and {MAX_RECORDING_SECONDS / 60} minutes. Sound is removed.
+          </p>
+          {fileError && <Alert tone="error">{fileError}</Alert>}
+        </div>
+      )}
     </div>
   )
 }

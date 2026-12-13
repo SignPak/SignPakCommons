@@ -174,6 +174,23 @@ test('D1: the Dockerfile builds a slim production image of Node 22 that runs as 
   assert.match(healthcheck, /CMD \["node", /, 'the slim image has no curl or wget: the check runs with node')
 })
 
+test('FR13.8: the runtime image installs ffmpeg and ffprobe from Debian, without recommended packages, and cleans the apt lists', () => {
+  // Phase 14: uploaded video files are probed and converted on the server.
+  const runtime = dockerfile.split(/^FROM /m).at(-1)
+  const install = runtime.split('\n').find((line) => /apt-get install/.test(line)) ?? ''
+  assert.match(install, /apt-get install -y --no-install-recommends ffmpeg\b/, 'the runtime stage installs Debian\'s ffmpeg (ffprobe comes with it)')
+  assert.match(runtime, /rm -rf \/var\/lib\/apt\/lists/, 'the apt lists are removed in the same layer')
+  // The ffmpeg-static binary stays a dev dependency: the image uses Debian's.
+  const pkg = JSON.parse(read('backend/package.json'))
+  for (const dev of ['ffmpeg-static', '@ffprobe-installer/ffprobe']) {
+    assert.ok(pkg.devDependencies[dev], `${dev} is a dev dependency`)
+    assert.ok(!pkg.dependencies[dev], `${dev} is not a production dependency`)
+  }
+  const check = read('deploy/scripts/check-docker-image.sh')
+  assert.match(check, /ffmpeg -version/)
+  assert.match(check, /ffprobe -version/)
+})
+
 /** True when the build context sends `file` (Docker's .dockerignore rules: the last match wins). */
 function sentToDocker(rules, file) {
   const toRegex = (pattern) => new RegExp(`^${pattern.replace(/\/$/, '')

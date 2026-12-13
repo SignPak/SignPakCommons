@@ -4,10 +4,12 @@ import BasePlayer from '../components/BasePlayer'
 import RecorderPanel from '../components/RecorderPanel'
 import { Alert, Button, ButtonLink, Eyebrow, PageState } from '../components/ui'
 import { useCachedVideo } from '../hooks/useCachedVideo'
+import { useAuth } from '../context/AuthContext'
 import { useLibrary } from '../context/LibraryContext'
 import { useUploadQueue } from '../context/UploadQueueContext'
 import { categoryUrl, paths, watchEditUrl, watchUrl } from '../routes/appRoutes'
 import { aspectOf, orientationOf } from '../utils/media'
+import { uploadStatusText } from '../utils/uploadStatus'
 import { prefetchVideo } from '../utils/videoCache'
 import { safeRouteId } from '../utils/validators'
 
@@ -44,6 +46,7 @@ function PlayerScreen({ videoId }) {
   } = useLibrary()
 
   const uploads = useUploadQueue()
+  const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const baseRef = useRef(null)
@@ -136,7 +139,7 @@ function PlayerScreen({ videoId }) {
         <aside className="player-side">
           {uploads.itemFor(video.id) ? (
             <div className="cooldown">
-              <p className="recorder-status is-live"><span aria-hidden="true">●</span> {uploads.itemFor(video.id).status === 'failed' ? 'Upload failed' : uploads.itemFor(video.id).status === 'uploading' ? `Uploading ${Math.round(uploads.itemFor(video.id).progress * 100)}%` : 'Waiting to upload'}</p>
+              <p className="recorder-status is-live"><span aria-hidden="true">●</span> {uploadStatusText(uploads.itemFor(video.id))}</p>
               <h2 className="display display-md">
                 Your recording<br /><em>is on its way.</em>
               </h2>
@@ -187,7 +190,9 @@ function PlayerScreen({ videoId }) {
               video={video} 
               baseRef={baseRef} 
               aspect={aspect}
-              onSaveAndEdit={() => navigate(watchEditUrl(video.id))} 
+              onSaveAndEdit={() => navigate(watchEditUrl(video.id))}
+              // Phase 14: the file route is for contributors; admins record in the browser.
+              allowFileUpload={!isAdmin}
             />
           )}
         </aside>

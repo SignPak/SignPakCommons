@@ -35,10 +35,11 @@ const schema = z.object({
   // Address the server listens on. Unset: 127.0.0.1 in production (only Nginx on the same
   // machine can connect, so nobody can bypass it and forge X-Forwarded-For), 0.0.0.0 elsewhere.
   HOST: z.string().trim().min(1, 'HOST must be an address such as 127.0.0.1; leave it unset for the default.').optional(),
-  // How long one request, body included, may take to arrive (Node's requestTimeout). 15 minutes
-  // lets a 100 MB recording through at about 1 Mbps; Node's own 300 s default would cut it off
-  // below ~2.7 Mbps. At least 60 s, Node's headersTimeout. The proxy must allow as long.
-  REQUEST_TIMEOUT_MS: z.coerce.number().int().min(60_000, 'REQUEST_TIMEOUT_MS must be at least 60000 (one minute).').max(3_600_000, 'REQUEST_TIMEOUT_MS must be at most 3600000 (one hour).').default(900_000),
+  // How long one request, body included, may take to arrive (Node's requestTimeout). 30 minutes
+  // (Phase 14) lets a 300 MB video file through at about 1.4 Mbps, mobile data included; Node's
+  // own 300 s default would cut a 100 MB recording off below ~2.7 Mbps. At least 60 s, Node's
+  // headersTimeout. The proxy must allow as long (Traefik's readTimeout, deploy/README.md).
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().min(60_000, 'REQUEST_TIMEOUT_MS must be at least 60000 (one minute).').max(3_600_000, 'REQUEST_TIMEOUT_MS must be at most 3600000 (one hour).').default(1_800_000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   TRUST_PROXY: bool.default(false),
 
@@ -110,6 +111,16 @@ const schema = z.object({
   GOOGLE_ARCHIVE_DRIVE_FOLDER_ID: z.string().optional(),
   MAX_VIDEO_UPLOAD_MB: z.coerce.number().positive().default(90),
   MAX_RECORDING_UPLOAD_MB: z.coerce.number().positive().default(100),
+  // Phase 14: a contributor's uploaded video file (POST /submissions/file) is converted on the
+  // server, so it may be larger than a browser recording. The stored file is the converted one.
+  MAX_FILE_UPLOAD_MB: z.coerce.number().positive('MAX_FILE_UPLOAD_MB must be a positive number of megabytes.').max(2048, 'MAX_FILE_UPLOAD_MB must be at most 2048.').default(300),
+  // How many uploaded files ffmpeg converts at once (each with two threads). The server is shared,
+  // so 1 by default; requests past that wait in a short queue, then get 503.
+  TRANSCODE_CONCURRENCY: z.coerce.number().int('TRANSCODE_CONCURRENCY must be a whole number.').min(1, 'TRANSCODE_CONCURRENCY must be 1 to 4.').max(4, 'TRANSCODE_CONCURRENCY must be 1 to 4.').default(1),
+  // The ffmpeg and ffprobe binaries. The Docker image installs both on PATH; set these only to use
+  // other ones (the tests and the E2E server use the npm-installed binaries).
+  FFMPEG_PATH: z.string().trim().min(1).default('ffmpeg'),
+  FFPROBE_PATH: z.string().trim().min(1).default('ffprobe'),
 
   RATE_LIMIT_ENABLED: bool.default(true),
   SUBMISSION_COOLDOWN_MS: z.coerce.number().int().positive().default(30_000),

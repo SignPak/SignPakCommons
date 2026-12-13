@@ -7,6 +7,48 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 14: upload a video file instead of recording (1.0.19 / 1.0.21), 2026-12-13
+
+- On a video's page, contributors can choose **"Upload a video file"** next to recording (MP4,
+  MOV or WebM). The browser checks the type, the size (up to 300 MB, `VITE_MAX_FILE_UPLOAD_MB`)
+  and the length (up to 10 minutes) first, each with its own message.
+- The file opens in the same editor as a recording: preview, trim, "Mirror video". The preview
+  is muted, with "Sound is removed when you upload." Submit stays disabled, with the reason next
+  to it, until **"This video shows me signing, and I recorded it myself."** is ticked. A file
+  the browser cannot play is said to be so, and can be submitted whole, untrimmed.
+- Progress goes through the existing upload queue: "Uploading… n%", the time left for large
+  files, then "Processing on the server…". Above 50 MB the editor suggests Wi-Fi. The same
+  cooldown, consent, quotas and "can't be watched, edited or deleted" rule apply. Camera
+  recordings also show "Uploading… n%" now, and say why Submit is disabled when the trim is
+  not confirmed.
+- API: **`POST /api/v1/submissions/file`**, contributors only, with its own limit
+  `MAX_FILE_UPLOAD_MB` (default 300; the camera route keeps 100). `selfRecorded=true` is required
+  (422 otherwise) and stored as `selfDeclaredAt`. ffprobe must find a video stream; the length
+  and the trim are taken from the file, not the client.
+- **The server converts every uploaded file before storing it** (ffmpeg): all sound removed,
+  the phone's rotation applied, short side scaled to 720 (never up, portrait stays portrait),
+  H.264 yuv420p MP4 with faststart, and **all metadata stripped** (GPS location, device, dates).
+  Only the converted file is stored; the original and its file name never are.
+- On the shared server: no shell, two threads, killed after 10 minutes, one conversion at a time
+  (`TRANSCODE_CONCURRENCY`, 1 to 4) with a waiting line of three, then 503 "busy, try again
+  shortly"; cancelled when the client goes away; every temporary file deleted in every case.
+  Measured: a 297 MB, 125 s, rotated 1080p file converted in 22 s with a peak of 274 MB under a
+  1 GB container limit.
+- The Docker image installs Debian's `ffmpeg` (and `ffprobe`); the CI image check runs both as
+  `node` and converts a rotated phone-style video in the image. New settings `FFMPEG_PATH` and
+  `FFPROBE_PATH` (default: from PATH).
+- Submissions have a **`source`**: `camera` or `upload`. Existing ones are set to `camera` at
+  startup. The export has a new last column, `source` (`docs/DATASET.md`).
+- **`REQUEST_TIMEOUT_MS` now defaults to 30 minutes** (was 15), for 300 MB on mobile data.
+  Coolify's Traefik needs `readTimeout=1800s` on both entry points (`deploy/README.md` §2.1).
+- **mongoose 7.8.13 → 9.13.1** (MongoDB driver 5.9.2 → 7.9.1) for a new critical advisory,
+  GHSA-qmhq-mh7j-xr7c (published 2026-12-08): a crafted SRV record could redirect
+  `mongodb+srv://` traffic, as Atlas uses. Only driver 7.8.0+ fixes it, and only mongoose 9.12+
+  uses that driver. 9.13.1 is the newest release at least two weeks old. Two code changes:
+  the sign-up expiry backfill (a pipeline update) now passes `updatePipeline: true`, and the
+  `Video` validation hook no longer takes `next()`. This also clears the moderate
+  GHSA-25v4-hrwm-qj9f noted in Phase 12.
+
 ## Phase 13: admin upload forms say why "Upload" is disabled (1.0.18 / 1.0.20), 2026-12-06
 
 - Found in the live check: on Admin → Videos, with a file chosen and "Remove sound" ticked (the

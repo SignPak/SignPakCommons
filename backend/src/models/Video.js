@@ -31,11 +31,11 @@ const videoSchema = new mongoose.Schema({
   }),
 })
 
-videoSchema.pre('validate', function validateVideoSource(next) {
+// Synchronous, without next(): mongoose 9 no longer passes next to pre hooks.
+videoSchema.pre('validate', function validateVideoSource() {
   if (Boolean(this.videoFile) === Boolean(this.externalVideoUrl)) {
     this.invalidate('videoFile', 'Provide either an uploaded video file or an external video URL.')
   }
-  next()
 })
 
 videoSchema.index({ status: 1, category: 1, order: 1 })

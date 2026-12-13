@@ -48,6 +48,12 @@
   .recorder-delete { @apply mx-auto my-4 block rounded-full px-4 py-2 text-sm font-semibold text-danger shadow-soft transition; background-color: var(--danger-soft); }
   .recorder-delete:hover { background-color: color-mix(in srgb, var(--danger) 14%, var(--danger-soft)); }
   .recorder-save { @apply mt-2; }
+  /* Phase 14: choosing a video file instead of recording. */
+  .recorder-upload { @apply mt-6; }
+  .recorder-or { @apply mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted; }
+  .recorder-or::before, .recorder-or::after { @apply h-px flex-1 bg-line content-['']; }
+  .recorder-upload-hint { @apply mt-3 text-sm leading-relaxed text-muted; }
+  .recorder-upload .alert { @apply mt-3; }
   .cooldown .btn-block { @apply mt-6; }
   .cooldown-copy, .cooldown .recorder-copy { @apply mt-4 max-w-xs text-base leading-relaxed text-muted; }
   .cooldown-ring { @apply relative mx-auto my-7 grid h-32 w-32 place-items-center; }
@@ -66,6 +72,10 @@
   .editor-side { @apply self-start rounded-3xl border border-line bg-surface p-6 shadow-soft sm:p-8; }
   .editor-side-title { @apply border-b border-line pb-4; }
   .editor-side-copy { @apply my-6 text-base leading-relaxed text-muted; }
+  /* Phase 14: the sound note, the Wi-Fi hint and why Submit is unavailable. */
+  .editor-note { @apply mt-3 text-sm leading-relaxed text-muted; }
+  .editor-reason { @apply mt-2 text-sm leading-relaxed text-muted; }
+  .editor-declaration span { @apply pr-4 text-sm; }
   .trim-times { @apply flex justify-between gap-2 py-3 font-ui text-sm font-semibold tabular-nums text-muted; }
   .toggle { @apply flex cursor-pointer items-center justify-between border-t border-line py-4 font-ui text-base font-bold text-heading; }
   .toggle input { @apply h-5 w-5; accent-color: var(--brand); }

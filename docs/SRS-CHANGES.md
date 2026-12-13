@@ -21,6 +21,8 @@ team in Word; it is not in this repository. Each entry gives:
 | 10 | FR13.8, OR-10, FR12.1: recordings and the ML dataset | No change needed (optional addition) |
 | 11 | QA-20 / C.3, and behaviour the SRS doesn't describe | **No change needed** |
 | 12 | §9 Testing: Contributor Testing | No change needed (optional addition) |
+| 13 | FR13.6–FR13.8: contributors can upload a video file (Phase 14) | To do (team) |
+| 14 | FR12.1 / the export: the `source` column (Phase 14) | To do (team) |
 
 ## 1. The Figure 5 intro and Figure 5 (§2, Deployment Diagram)
 
@@ -335,3 +337,45 @@ requirement (FR13.x, SE-x, OR-19, UI 3.1.1.3, QA-3, QA-20) and checklist ID. At 
 > "The contribution site's tests are automated: unit, integration, security and end-to-end
 > (Playwright, in Chromium, Firefox and WebKit) suites run on every change, and a traceability
 > table maps each test to its FR13 requirement."
+
+## 13. FR13.6–FR13.8: contributors can upload a video file (Phase 14)
+
+**Current text:** FR13.6–FR13.8 describe recording a sign with the camera, trimming and
+mirroring it, and submitting it. Nothing mentions uploading a file.
+
+**Now:**
+- On a video's page a contributor can choose **"Upload a video file"** instead of recording: an
+  MP4, MOV or WebM file of up to 300 MB and 10 minutes, checked in the browser first.
+- It opens in the same editor as a recording (preview, trim, mirror). The preview is muted:
+  "Sound is removed when you upload."
+- Submitting needs a ticked declaration: **"This video shows me signing, and I recorded it
+  myself."** It is stored with the submission (`selfDeclaredAt`).
+- The same rules as recordings apply: the consent notice, the 30-second cooldown, the upload
+  limits, and "can't be watched, edited or deleted once submitted". Admins cannot use it.
+- **The server converts the file before storing it** (`POST /api/v1/submissions/file`): all sound
+  removed, the phone's rotation applied, scaled so the short side is 720, H.264 MP4, and every
+  piece of metadata (GPS location, phone model, dates) stripped. Only the converted file is
+  stored; the original and its file name are not.
+
+**Suggested:** after FR13.8 add:
+
+> "**FR13.8a:** A contributor may upload a video file (MP4, MOV or WebM, up to 300 MB and 10
+> minutes) instead of recording, after declaring that it shows them signing and that they
+> recorded it themselves. The system shall remove its sound and metadata, apply its rotation and
+> convert it to an MP4 of at most 720 pixels on the short side before storing it; the original
+> file is not kept."
+
+And in §9 Contributor Testing, after "Recording, trimming and submitting a sign": "or uploading a
+video file".
+
+## 14. FR12.1 and the export: the `source` column (Phase 14)
+
+**Current text:** see entry 10 (the export's columns).
+
+**Now:** the export (CSV and JSON) has one more column at the end, **`source`**: `camera` for a
+recording made in the browser, `upload` for an uploaded video file. Every submission from before
+Phase 14 is `camera`. Uploads are stored converted (silent H.264 MP4, short side 720), so their
+format can differ from camera recordings (`backend/docs/DATASET.md`).
+
+**Suggested:** if the SRS lists the export's columns (entry 10's optional sentence), add
+"and whether it was recorded in the browser or uploaded as a file".

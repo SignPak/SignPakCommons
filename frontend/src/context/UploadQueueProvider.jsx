@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import UploadToaster from '../components/UploadToaster'
 import { api } from '../services/api'
 import { watchUrl } from '../routes/appRoutes'
-import { recordingLimitProblem } from '../utils/limits'
+import { submissionLimitProblem } from '../utils/limits'
 import { useAuth } from './AuthContext'
 import { useNotifications } from './NotificationContext'
 import { UploadQueueContext } from './UploadQueueContext'
@@ -26,7 +26,7 @@ export default function UploadQueueProvider({ children }) {
   const { user } = useAuth()
   const { notify } = useNotifications()
   const userId = user?.id
-  const [items, setItems] = useState([]) // { id, videoId, title, status: waiting|uploading|failed, progress, error, recording }
+  const [items, setItems] = useState([]) // { id, videoId, title, status: waiting|uploading|processing|failed, progress, startedAt, size, error, recording }
   const [toasts, setToasts] = useState([]) // finished uploads, shown briefly
   const [lastSubmission, setLastSubmission] = useState(null)
   const running = useRef(null) // { id, controller }
@@ -48,14 +48,22 @@ export default function UploadQueueProvider({ children }) {
     running.current = { id: item.id, controller }
     const { recording } = item
     try {
-      const submission = await api.submissions.upload({
-        videoId: item.videoId, recording: recording.blob, trimStart: recording.edit.start, trimEnd: recording.edit.end,
-        mirrored: recording.edit.mirrored, duration: recording.duration, signal: controller.signal,
-        onProgress: (progress) => patch(item.id, { progress }),
-      })
+      // Phase 14: a video file goes to its own route; once every byte is sent, the server
+      // converts it, which can take minutes ("Processing on the server…").
+      const submission = recording.source === 'upload'
+        ? await api.submissions.uploadFile({
+          videoId: item.videoId, file: recording.blob, trimStart: recording.edit.start ?? 0,
+          trimEnd: recording.edit.end ?? undefined, mirrored: recording.edit.mirrored, selfRecorded: recording.selfRecorded, signal: controller.signal,
+          onProgress: (progress) => patch(item.id, progress >= 1 ? { progress: 1, status: 'processing' } : { progress }),
+        })
+        : await api.submissions.upload({
+          videoId: item.videoId, recording: recording.blob, trimStart: recording.edit.start, trimEnd: recording.edit.end,
+          mirrored: recording.edit.mirrored, duration: recording.duration, signal: controller.signal,
+          onProgress: (progress) => patch(item.id, { progress }),
+        })
       setItems((current) => current.filter((entry) => entry.id !== item.id))
       setLastSubmission(submission)
-      addToast({ title: 'Recording submitted', body: item.title })
+      addToast({ title: recording.source === 'upload' ? 'Video submitted' : 'Recording submitted', body: item.title })
       notifyRef.current({ type: 'submission', title: 'Recording submitted', body: item.title, href: watchUrl(item.videoId) }).catch(() => {})
     } catch (error) {
       if (error?.name === 'AbortError') return
@@ -73,7 +81,7 @@ export default function UploadQueueProvider({ children }) {
     const next = items.find((item) => item.status === 'waiting')
     if (!next) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- advancing the queue is a state machine step; `running` guards against starting twice
-    patch(next.id, { status: 'uploading', progress: 0 })
+    patch(next.id, { status: 'uploading', progress: 0, startedAt: Date.now() })
     void run(next)
   }, [items, patch, run])
 
@@ -96,11 +104,11 @@ export default function UploadQueueProvider({ children }) {
 
   const enqueue = useCallback((video, recording) => {
     if (!userId) return { ok: false, reason: 'Log in to submit recordings.' }
-    const limitProblem = recordingLimitProblem(recording)
+    const limitProblem = submissionLimitProblem(recording)
     if (limitProblem) return { ok: false, reason: limitProblem }
     if (items.some((item) => item.videoId === video.id)) return { ok: false, reason: 'This video is already in the upload queue.' }
     if (items.length >= MAX_QUEUED) return { ok: false, reason: 'Two recordings are already queued. Submit this one when an upload finishes.' }
-    setItems((current) => [...current, { id: newId('upload'), videoId: video.id, title: video.title, status: 'waiting', progress: 0, error: '', recording }])
+    setItems((current) => [...current, { id: newId('upload'), videoId: video.id, title: video.title, status: 'waiting', progress: 0, size: recording.blob?.size ?? 0, error: '', recording }])
     return { ok: true }
   }, [items, userId])
 

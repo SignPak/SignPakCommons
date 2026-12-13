@@ -14,7 +14,7 @@ function describeError(error) {
 
 /** Camera + MediaRecorder for one video. The finished take is stored in RecordingContext. */
 export function useRecorder(videoId) {
-  const { recordings, saveRecording, removeRecording, cameraStream, requestCamera, releaseCamera } = useRecordings()
+  const { recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera } = useRecordings()
   const [status, setStatus] = useState('idle') // idle | requesting | recording
   const [error, setError] = useState('')
   const [elapsed, setElapsed] = useState(0)
@@ -133,5 +133,6 @@ export function useRecorder(videoId) {
     preparedStream.current = null
   }, [releaseCamera])
 
-  return { recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard }
+  // saveUpload: Phase 14, a chosen video file in place of a recording (RecordingProvider).
+  return { recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard, saveUpload }
 }

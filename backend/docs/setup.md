@@ -97,7 +97,7 @@ URL-encode special characters in the database username or password.
 | `PORT` | Set manually; default `5000` | Port used by the Express server. |
 | `MONGODB_URI` | Your MongoDB connection string (section 4) | The database. Required. |
 | `HOST` | Coolify: `0.0.0.0`. Bare server: leave unset | Address the server listens on. Unset: `127.0.0.1` in production, so only Nginx on the same machine can reach Node (nobody can bypass it and forge `X-Forwarded-For`); `0.0.0.0` in development and test. In the Coolify container set `HOST=0.0.0.0`, or Traefik cannot reach it; that is safe only while the application publishes no host port ("Ports Mappings" empty), so Traefik is the only way in. The server warns at startup when it runs in a container on loopback. |
-| `REQUEST_TIMEOUT_MS` | Set manually; default `900000` (15 minutes), allowed 60000–3600000 | How long one request, body included, may take to arrive (Node's `server.requestTimeout`). Node's own 300 s would cut off a 100 MB recording below about 2.7 Mbps. The proxy must allow as long: Traefik's entry point `readTimeout=900s` under Coolify (deploy/README.md). |
+| `REQUEST_TIMEOUT_MS` | Set manually; default `1800000` (30 minutes), allowed 60000–3600000 | How long one request, body included, may take to arrive (Node's `server.requestTimeout`). 30 minutes lets a 300 MB video file through at about 1.4 Mbps; Node's own 300 s would cut off a 100 MB recording below about 2.7 Mbps. The proxy must allow as long: Traefik's entry point `readTimeout=1800s` under Coolify (deploy/README.md). |
 | `LOG_LEVEL` | Set manually: `fatal`, `error`, `warn`, `info`, `debug`, `trace`, or `silent` | Controls structured log verbosity. |
 | `TRUST_PROXY` | Set `true` behind a trusted reverse proxy | Enables Express proxy awareness for client IPs used by rate limits and access restrictions. It trusts exactly one proxy: Traefik under Coolify, or Nginx on a bare server. |
 | `CLIENT_ORIGIN` | Frontend URL, for example `http://localhost:5173` | CORS allowlist and state-changing request origin check. Separate multiple origins with commas. |
@@ -163,6 +163,10 @@ activity log, by "System". An email that has not finished signing up is skipped 
 | `UPLOAD_DIR` | Local filesystem path; default `uploads` | Local storage root. Uploads land in its `tmp` subdirectory and are deleted once stored (also with Google Drive storage); at startup, temp files more than an hour old are removed. |
 | `MAX_VIDEO_UPLOAD_MB` | Set manually; default `90` | Maximum reference-video or demo-video upload size, in MiB. |
 | `MAX_RECORDING_UPLOAD_MB` | Set manually; default `100` | Maximum contributor-recording upload size, in MiB. |
+| `MAX_FILE_UPLOAD_MB` | Set manually; default `300`, at most 2048 | Phase 14: maximum size of a contributor's uploaded video file (`POST /submissions/file`), in MiB. The file is converted on the server and only the converted MP4 is stored. Keep the frontend's `VITE_MAX_FILE_UPLOAD_MB` the same. |
+| `TRANSCODE_CONCURRENCY` | Set manually; default `1`, allowed 1–4 | How many uploaded files ffmpeg converts at once, two threads each. Up to 3 more wait; past that the API answers 503 "busy, try again shortly". |
+| `FFMPEG_PATH` | Set manually; default `ffmpeg` (from PATH) | The ffmpeg binary. The Docker image installs Debian's ffmpeg; the tests and the E2E server use the npm `ffmpeg-static` binary. |
+| `FFPROBE_PATH` | Set manually; default `ffprobe` (from PATH) | The ffprobe binary. The Docker image installs it with ffmpeg; the tests use `@ffprobe-installer/ffprobe`. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Service-account JSON from Google Cloud | Shared Google Drive credentials, available as fallback for either driver. |
 | `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth client configuration | Shared OAuth client ID; set with the corresponding secret and refresh token. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth client configuration | Shared OAuth client secret. |

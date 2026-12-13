@@ -284,6 +284,20 @@ export const openapi = {
           size: { type: 'integer' },
           mimeType: { type: 'string', enum: ['video/mp4', 'video/webm', 'video/quicktime'] },
           archivePath: { type: 'string', nullable: true, description: 'Included for admins only.' },
+          source: { type: 'string', enum: ['camera', 'upload'], description: 'Recorded in the browser (camera) or an uploaded video file (upload). Submissions from before Phase 14 are camera.' },
+          selfDeclaredAt: { type: 'string', format: 'date-time', description: 'Uploaded files only: when the contributor declared the video shows them signing and that they recorded it themselves.' },
+        },
+      },
+      FileSubmissionInput: {
+        type: 'object',
+        required: ['video', 'videoId', 'selfRecorded'],
+        properties: {
+          selfRecorded: { type: 'string', enum: ['true'], description: 'The contributor declares the video shows them signing and that they recorded it themselves. Send it before the file.' },
+          videoId: { type: 'string', pattern: '^[a-f\\d]{24}$' },
+          trimStart: { type: 'number', minimum: 0, default: 0 },
+          trimEnd: { type: 'number', minimum: 0, description: 'Defaults to the probed length. Checked against the length the server reads from the file, not one the client sends.' },
+          mirrored: { type: 'boolean', default: false },
+          video: { type: 'string', format: 'binary', description: 'An MP4, MOV or WebM video of at most MAX_FILE_UPLOAD_MB (default 300) MiB and 10 minutes.' },
         },
       },
       SubmissionInput: {
@@ -684,6 +698,16 @@ export const openapi = {
         security: userSecurity,
         requestBody: { required: true, content: { 'multipart/form-data': { schema: ref('SubmissionInput') } } },
         responses: { 201: jsonResponse('Created', ref('Submission')), 401: errorResponse, 404: errorResponse, 409: errorResponse, 413: errorResponse, 422: errorResponse },
+      },
+    },
+    '/submissions/file': {
+      post: {
+        tags: ['Submissions'],
+        summary: 'Submit an uploaded video file instead of a recording',
+        description: 'Contributors only (403 for admins); the consent notice must be accepted (403 CONSENT_REQUIRED). The same cooldown (409) and upload rate limit (429) as recordings apply, and the result is just as append-only. The server checks the bytes, reads the file with ffprobe (422 when it has no video, or is longer than 10 minutes) and converts it with ffmpeg before storing it: all sound removed, the phone\'s rotation applied, the short side scaled to 720 (never up), H.264 MP4, and every piece of metadata (location, device, dates) stripped. Only the converted file is stored, never the original or its name. Over MAX_FILE_UPLOAD_MB the answer is 413. Conversions run TRANSCODE_CONCURRENCY at a time with a short queue; past it the answer is 503 SERVER_BUSY. A conversion is stopped after 10 minutes (422 PROCESSING_TIMEOUT) or when the client goes away.',
+        security: userSecurity,
+        requestBody: { required: true, content: { 'multipart/form-data': { schema: ref('FileSubmissionInput') } } },
+        responses: { 201: jsonResponse('Created', ref('Submission')), 401: errorResponse, 403: errorResponse, 404: errorResponse, 409: errorResponse, 413: errorResponse, 422: errorResponse, 429: errorResponse, 503: errorResponse },
       },
     },
     '/contact': {

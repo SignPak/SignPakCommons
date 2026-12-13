@@ -8,6 +8,8 @@ export const submissionRepo = {
   list: ({ userId } = {}) => Submission.find(userId ? { user: userId } : {}).sort({ createdAt: -1 }),
   recent: (limit) => Submission.find().sort({ createdAt: -1 }).limit(limit),
   countForPair: (userId, videoId) => Submission.countDocuments({ user: userId, video: videoId }),
+  /** Phase 14: submissions from before the source field are all browser recordings. */
+  backfillSource: () => Submission.updateMany({ source: { $exists: false } }, { $set: { source: 'camera' } }),
   count: () => Submission.countDocuments(),
   clearCooldownsForUser: (userId) => SubmissionCooldown.deleteMany({ user: userId }),
   countForUser: (userId) => Submission.countDocuments({ user: userId }),

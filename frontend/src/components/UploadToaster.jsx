@@ -1,6 +1,6 @@
+import { timeLeftText, uploadStatusText } from '../utils/uploadStatus'
 import { Button } from './ui'
 
-const percent = (fraction) => `${Math.round((fraction || 0) * 100)}%`
 
 /**
  * Upload status in the corner of every page. Uploads that are waiting or running cannot be closed:
@@ -23,9 +23,15 @@ export default function UploadToaster({ items, toasts, onRetry, onDiscard, onDis
             </>
           ) : (
             <>
-              <p className="toast-title">{item.status === 'uploading' ? `Uploading ${percent(item.progress)}` : 'Waiting to upload'}</p>
-              <p className="toast-body">“{item.title}”{item.status === 'waiting' ? ' starts when the previous upload finishes.' : ' — you can keep browsing.'}</p>
+              <p className="toast-title">{uploadStatusText(item)}</p>
+              <p className="toast-body">
+                “{item.title}”
+                {item.status === 'waiting' ? ' starts when the previous upload finishes.'
+                  : item.status === 'processing' ? ' is uploaded. The server is removing the sound and converting it; this can take a few minutes.'
+                    : ' — you can keep browsing.'}
+              </p>
               {item.status === 'uploading' && <progress className="toast-progress" max="1" value={item.progress} aria-label={`Uploading ${item.title}`} />}
+              {timeLeftText(item) && <p className="toast-body toast-eta">{timeLeftText(item)}</p>}
             </>
           )}
         </div>

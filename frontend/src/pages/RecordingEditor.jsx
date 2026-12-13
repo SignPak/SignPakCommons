@@ -8,6 +8,7 @@ import { useRecordings } from '../context/RecordingContext'
 import { useUploadQueue } from '../context/UploadQueueContext'
 import { paths, watchUrl } from '../routes/appRoutes'
 import { formatTime } from '../utils/format'
+import { formatMegabytes, LARGE_FILE_BYTES } from '../utils/limits'
 import { aspectOf, orientationOf } from '../utils/media'
 import { safeRouteId } from '../utils/validators'
 
@@ -56,9 +57,9 @@ function EditScreen({ videoId }) {
       recording={recording}
       onEdit={(patch) => updateEdit(video.id, patch)}
       queueFull={uploads.isFull}
-      onSubmit={() => {
+      onSubmit={({ selfRecorded } = {}) => {
         // Hand the take to the background queue, then free the editor straight away.
-        const result = uploads.enqueue(video, recording)
+        const result = uploads.enqueue(video, recording.source === 'upload' ? { ...recording, selfRecorded } : recording)
         if (!result.ok) throw new Error(result.reason)
         removeRecording(video.id)
         navigate(watchUrl(video.id), { state: { justSubmitted: true } })
@@ -67,10 +68,20 @@ function EditScreen({ videoId }) {
   )
 }
 
+/**
+ * The editor for a camera recording or, since Phase 14, an uploaded video file. A file previews
+ * muted (the server removes the sound), needs the self-recorded declaration before it can be
+ * submitted, and when the browser cannot play it, goes up whole, untrimmed.
+ */
 function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
   const preview = useRef(null)
   const { start, end, mirrored } = recording.edit
   const total = recording.duration
+  const isUpload = recording.source === 'upload'
+  const noun = isUpload ? 'video' : 'recording'
+  const [playbackFailed, setPlaybackFailed] = useState(false)
+  const previewFailed = isUpload && (!recording.previewable || playbackFailed || !Number.isFinite(total))
+  const [selfRecorded, setSelfRecorded] = useState(false)
   const [trimRange, setTrimRange] = useState({ start, end })
   const [trimApplied, setTrimApplied] = useState(true)
   const [playing, setPlaying] = useState(false)
@@ -135,27 +146,40 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
     setBusy(true)
     setError('')
     try { 
-      onSubmit()
+      onSubmit({ selfRecorded })
     } catch (caught) { 
-      setError(caught.message || 'Your recording could not be submitted. Try again.')
+      setError(caught.message || `Your ${noun} could not be submitted. Try again.`)
       setBusy(false) 
     }
   }
+
+  // Why Submit is unavailable, said next to it (Phase 14, as the admin forms do since Phase 13).
+  const submitReason = queueFull ? ''
+    : !trimApplied && !previewFailed ? 'Confirm the trim above before submitting.'
+      : isUpload && !selfRecorded ? 'Tick the box above to confirm this video shows you signing and that you recorded it yourself.'
+        : ''
+  const canSubmit = (trimApplied || previewFailed) && !queueFull && (!isUpload || selfRecorded)
+  const large = isUpload && recording.blob?.size >= LARGE_FILE_BYTES
 
   return (
     <main className="page">
       <nav className="shell breadcrumb" aria-label="Breadcrumb">
         <Link to={watchUrl(video.id)}>← Back to video</Link>
         <span>/</span>
-        <b>Edit your recording</b>
+        <b>Edit your {noun}</b>
       </nav>
 
       <section className="shell editor-grid" data-orientation={aspect ? orientationOf(aspect) : 'landscape'}>
         <div>
           <Eyebrow>{video.title}</Eyebrow>
           <h1 className="display display-xl">Make it <em>yours.</em></h1>
-          <p className="lede">Review your recording before you submit it.</p>
+          <p className="lede">Review your {noun} before you submit it.</p>
           
+          {previewFailed ? (
+            <Alert tone="info">
+              Your browser can't play this file, so it can't be previewed or trimmed here. You can still submit it whole: the server converts it and removes the sound.
+            </Alert>
+          ) : (
           <div className="editor-stage">
             <ResponsiveVideo
               videoRef={preview}
@@ -169,7 +193,9 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onTimeUpdate={onTimeUpdate}
-              aria-label="Preview of your recording"
+              onError={isUpload ? () => setPlaybackFailed(true) : undefined}
+              muted={isUpload}
+              aria-label={`Preview of your ${noun}`}
             >
               <button
                 type="button"
@@ -183,10 +209,14 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
                 {formatTime(Math.max(time - trimRange.start, 0))} / {formatTime(trimRange.end - trimRange.start)}
               </span>
             </ResponsiveVideo>
+            {isUpload && <p className="editor-note">Sound is removed when you upload.</p>}
           </div>
+          )}
         </div>
 
         <aside className="editor-side">
+          {!previewFailed && (
+          <>
           <h2 className="editor-side-title display display-sm">Trim video</h2>
           <p className="editor-side-copy">Drag the handles to keep only the part you want. Your preview only plays the selected range.</p>
           
@@ -215,6 +245,8 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
           >
             {trimApplied ? 'Trim confirmed' : 'Confirm trim'}
           </Button>
+          </>
+          )}
 
           <label className="toggle">
             <span>Mirror video</span>
@@ -225,14 +257,31 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
             />
           </label>
 
+          {isUpload && (
+            <label className="toggle editor-declaration">
+              <span>This video shows me signing, and I recorded it myself.</span>
+              <input
+                type="checkbox"
+                checked={selfRecorded}
+                onChange={(event) => setSelfRecorded(event.target.checked)}
+              />
+            </label>
+          )}
+
+          {large && (
+            <p className="editor-note">
+              This file is {formatMegabytes(recording.blob.size)}. Wi-Fi is best: on mobile data it can take a while and use that much data. You can keep browsing while it uploads.
+            </p>
+          )}
+
           {error && <Alert tone="error">{error}</Alert>}
           {queueFull && !confirming && <Alert tone="info">Two recordings are already queued. You can submit this one as soon as an upload finishes.</Alert>}
 
           {confirming ? (
             <div className="confirm">
-              <p>Submit this recording? It uploads in the background, so you can keep browsing and record the next video. Once submitted it can't be watched, edited or deleted, but you can record this video again after a 30-second cooldown once the upload is accepted.</p>
+              <p>Submit this {noun}? It uploads in the background, so you can keep browsing and record the next video. Once submitted it can't be watched, edited or deleted, but you can record this video again after a 30-second cooldown once the upload is accepted.</p>
               <div className="confirm-actions">
-                <Button onClick={submit} disabled={busy || !trimApplied || queueFull}>
+                <Button onClick={submit} disabled={busy || !canSubmit}>
                   {busy ? 'Queuing…' : 'Yes, submit'}
                 </Button>
                 <Button variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
@@ -241,14 +290,18 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
               </div>
             </div>
           ) : (
-            <Button 
-              block 
-              className="editor-submit" 
-              onClick={() => setConfirming(true)} 
-              disabled={!trimApplied || queueFull}
-            >
-              Submit recording <Arrow />
-            </Button>
+            <>
+              <Button 
+                block 
+                className="editor-submit" 
+                onClick={() => setConfirming(true)} 
+                disabled={!canSubmit}
+                aria-describedby={submitReason ? 'editor-submit-reason' : undefined}
+              >
+                Submit {noun} <Arrow />
+              </Button>
+              {submitReason && <p id="editor-submit-reason" className="editor-reason">{submitReason}</p>}
+            </>
           )}
 
           <Link to={watchUrl(video.id)} className="editor-back">Back to player</Link>

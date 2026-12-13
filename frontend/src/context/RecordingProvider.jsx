@@ -28,6 +28,22 @@ export default function RecordingProvider({ children }) {
     }))
   }, [])
 
+  /**
+   * Phase 14: a video file the contributor chose instead of recording. Edited in the same editor;
+   * `duration` is null when the browser could not read the file (it is then uploaded whole).
+   */
+  const saveUpload = useCallback((videoId, { file, duration, previewable }) => {
+    revoke(latest.current[videoId])
+    const rounded = Number.isFinite(duration) ? Math.round(duration * 10) / 10 : null
+    setRecordings((current) => ({
+      ...current,
+      [videoId]: {
+        blob: file, duration: rounded, mimeType: file.type, url: URL.createObjectURL(file), source: 'upload', previewable,
+        edit: { start: 0, end: rounded, mirrored: false },
+      },
+    }))
+  }, [])
+
   const removeRecording = useCallback((videoId) => {
     revoke(latest.current[videoId])
     setRecordings((current) => {
@@ -97,6 +113,6 @@ export default function RecordingProvider({ children }) {
     setRecordings({})
   }, [userId])
 
-  const value = useMemo(() => ({ recordings, saveRecording, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera }), [recordings, saveRecording, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera])
+  const value = useMemo(() => ({ recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera }), [recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera])
   return <RecordingContext.Provider value={value}>{children}</RecordingContext.Provider>
 }

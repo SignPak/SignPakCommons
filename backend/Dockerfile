@@ -20,6 +20,13 @@ ENV NODE_ENV=production \
     PORT=5000
 WORKDIR /app
 
+# Phase 14: ffmpeg and ffprobe probe and convert contributors' uploaded video files
+# (src/services/media/videoProcessing.js). Debian's package, without recommended extras; the
+# apt lists are removed in the same layer. The CI image check runs both as the node user.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
 # The app is owned by root, so the node user can read it but not change it. uploads/ (temporary
 # files on their way to Google Drive) is the only directory it can write to.
 COPY --from=deps /app/node_modules ./node_modules

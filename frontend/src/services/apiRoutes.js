@@ -63,6 +63,7 @@ export const apiRoutes = {
   submissions: {
     list: ({ mine, limit, cursor } = {}) => `${API_BASE}/submissions${qs({ mine, limit, cursor })}`,
     create: () => `${API_BASE}/submissions`,
+    file: () => `${API_BASE}/submissions/file`,
     recording: (id) => `${API_BASE}/submissions/${id}/recording`,
   },
 

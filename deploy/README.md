@@ -78,23 +78,32 @@ dig +short commons.signpak.tech          # must point at Vercel
 
 Since Traefik v2.11.2 every entry point has a **60-second `readTimeout`**: a request whose body
 takes longer than that to arrive is cut off, so most 100 MB recordings would fail. The API
-allows 15 minutes (`REQUEST_TIMEOUT_MS=900000`); give Traefik the same.
+allows 30 minutes (`REQUEST_TIMEOUT_MS=1800000`, raised from 15 in Phase 14 for 300 MB video
+files on mobile data); give Traefik the same.
 
 Coolify → **Servers** → the server → **Proxy** → **Configuration**. In the Traefik service's
 `command:` list, add these two lines next to the existing `--entrypoints.http.address=:80` and
 `--entrypoints.https.address=:443`:
 
 ```yaml
-      - '--entrypoints.http.transport.respondingTimeouts.readTimeout=900s'
-      - '--entrypoints.https.transport.respondingTimeouts.readTimeout=900s'
+      - '--entrypoints.http.transport.respondingTimeouts.readTimeout=1800s'
+      - '--entrypoints.https.transport.respondingTimeouts.readTimeout=1800s'
 ```
 
 Then **Save** and **Restart Proxy**. This applies to **every** application on this server, not
 just the API. Change it here, in Coolify; Coolify rewrites the proxy's files on disk from this
 configuration.
 
-Traefik sets no request-body limit, so an upload over the API's 100 MB limit reaches the API,
-which answers `413` with its own message.
+If these lines already say `readTimeout=900s` (Phase 11), change both to `1800s`.
+
+Traefik sets no request-body limit, so an upload over the API's limits (100 MB for a recording,
+300 MB for an uploaded video file) reaches the API, which answers `413` with its own message.
+
+**Video files (Phase 14).** The image installs Debian's `ffmpeg`, which converts each uploaded
+video file before it is stored. One conversion runs at a time (`TRANSCODE_CONCURRENCY=1`, two
+threads). It starts once the upload has arrived, so `REQUEST_TIMEOUT_MS` and Traefik's
+`readTimeout` do not limit it; ffmpeg is stopped after 10 minutes. The startup log line
+`Video tools available` confirms ffmpeg and ffprobe were found.
 
 ### 2.2 Create the application
 
@@ -228,7 +237,7 @@ expired or revoked token needs a new token and a restart.
 Each request line's `clientIp` must show real visitor addresses, not a Docker address such as
 `10.0.x.x` or `172.x.x.x`. If every request shows the same private address, `TRUST_PROXY` is not
 `true`; the API also logs a warning about it at startup. The startup line `API server listening`
-shows `"host":"0.0.0.0"` and `"requestTimeoutMs":900000`.
+shows `"host":"0.0.0.0"` and `"requestTimeoutMs":1800000`.
 
 Docker keeps container logs on the server's disk. Coolify's installer normally sets log rotation
 in `/etc/docker/daemon.json` (`"log-opts": {"max-size": ...}`); check it is there.
@@ -290,9 +299,11 @@ behind **Nginx** with a certificate from **certbot**, listening on `127.0.0.1:50
 sections 0 and 1 above (without the Coolify parts), then the sections below instead of section 2.
 Sections 3 and 4 apply as they are; read "`pm2 logs signpakcommons-api`" for "the API's logs".
 
-`REQUEST_TIMEOUT_MS` (15 minutes) applies here too. Nginx streams the upload to Node as it
+`REQUEST_TIMEOUT_MS` (30 minutes) applies here too. Nginx streams the upload to Node as it
 arrives (`proxy_request_buffering off`), so only Node's limit decides how long a slow upload may
-take.
+take. Nginx's `client_max_body_size 110m` refuses uploaded video files over 110 MB with its own
+413; to allow the full 300 MB on this path, raise it to `310m` and install ffmpeg
+(`sudo apt install ffmpeg`).
 
 ## B1. A non-root user
 

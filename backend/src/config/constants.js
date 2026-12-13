@@ -15,6 +15,10 @@ export const CONSENT_VERSION = '2026-10-15'
 // Client-reported durations are rounded, so allow a little slack when checking trim ranges.
 export const TRIM_TOLERANCE_SECONDS = 0.5
 
+// Phase 14: where a submission's video came from. Submissions from before Phase 14 are 'camera'.
+export const SUBMISSION_SOURCES = { CAMERA: 'camera', UPLOAD: 'upload' }
+export const SUBMISSION_SOURCE_LIST = Object.values(SUBMISSION_SOURCES)
+
 // S7: every admin action written to the activity log (AuditLog). The startup admin sync uses
 // admin.promote / admin.demote with the system as the actor.
 export const AUDIT_ACTIONS = [

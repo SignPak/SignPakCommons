@@ -17,7 +17,7 @@ const getContext = useApiContext({ after })
 let admin, base, createVerifiedUser, mongoose
 let category, video, exact, bulk
 
-const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver']
+const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source']
 const TITLE = 'سلام, "دوست"'
 const BULK_ROWS = 40_000
 
@@ -66,12 +66,12 @@ const expectedRows = () => [
   {
     submissionId: String(exact.first), userId: exact.id, videoId: video.id, videoTitle: TITLE, categoryId: category.id, categoryLabel: 'Greetings',
     driveFileId: `recordings/${exact.first}.webm`, archivePath: null, mimeType: 'video/webm', size: 2048, duration: 3,
-    trimStart: 0.5, trimEnd: 2.25, mirrored: true, submittedAt: '2026-11-20T08:30:00.000Z', storageDriver: 'local',
+    trimStart: 0.5, trimEnd: 2.25, mirrored: true, submittedAt: '2026-11-20T08:30:00.000Z', storageDriver: 'local', source: 'camera',
   },
   {
     submissionId: String(exact.second), userId: exact.id, videoId: video.id, videoTitle: TITLE, categoryId: category.id, categoryLabel: 'Greetings',
     driveFileId: 'drive-file-2', archivePath: 'SignPak/Greetings', mimeType: 'video/mp4', size: 4096, duration: 3,
-    trimStart: 0, trimEnd: 3, mirrored: false, submittedAt: '2026-11-21T09:00:00.000Z', storageDriver: 'gdrive-archive',
+    trimStart: 0, trimEnd: 3, mirrored: false, submittedAt: '2026-11-21T09:00:00.000Z', storageDriver: 'gdrive-archive', source: 'camera',
   },
 ]
 
@@ -82,8 +82,8 @@ describe('B5: the export output is unchanged by the streaming fix', () => {
     const quotedTitle = '"سلام, ""دوست"""'
     assert.equal(res.body.toString('utf8'), '﻿'
       + csvLine(COLUMNS)
-      + csvLine([String(exact.first), exact.id, video.id, quotedTitle, category.id, 'Greetings', `recordings/${exact.first}.webm`, '', 'video/webm', '2048', '3', '0.5', '2.25', 'true', '2026-11-20T08:30:00.000Z', 'local'])
-      + csvLine([String(exact.second), exact.id, video.id, quotedTitle, category.id, 'Greetings', 'drive-file-2', 'SignPak/Greetings', 'video/mp4', '4096', '3', '0', '3', 'false', '2026-11-21T09:00:00.000Z', 'gdrive-archive']))
+      + csvLine([String(exact.first), exact.id, video.id, quotedTitle, category.id, 'Greetings', `recordings/${exact.first}.webm`, '', 'video/webm', '2048', '3', '0.5', '2.25', 'true', '2026-11-20T08:30:00.000Z', 'local', 'camera'])
+      + csvLine([String(exact.second), exact.id, video.id, quotedTitle, category.id, 'Greetings', 'drive-file-2', 'SignPak/Greetings', 'video/mp4', '4096', '3', '0', '3', 'false', '2026-11-21T09:00:00.000Z', 'gdrive-archive', 'camera']))
     assert.equal(res.body.subarray(0, 3).toString('hex'), 'efbbbf', 'the BOM is UTF-8 encoded')
   })
 

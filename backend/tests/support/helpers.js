@@ -1,6 +1,9 @@
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
+
+const require = createRequire(import.meta.url)
 
 // Must run before anything imports src/config/env.js.
 export const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'signpak-test-'))
@@ -17,6 +20,11 @@ Object.assign(process.env, {
   UPLOAD_DIR: uploadDir,
   MAX_VIDEO_UPLOAD_MB: '5',
   MAX_RECORDING_UPLOAD_MB: '5',
+  // Phase 14: uploaded video files. The npm-installed ffmpeg and ffprobe (dev dependencies) stand
+  // in for the Debian ones in the Docker image.
+  MAX_FILE_UPLOAD_MB: '5',
+  FFMPEG_PATH: require('ffmpeg-static'),
+  FFPROBE_PATH: require('@ffprobe-installer/ffprobe').path,
   // Short enough that the "cooldown elapses" test does not have to wait 30 real seconds.
   SUBMISSION_COOLDOWN_MS: '200',
   // Phase 12: the team inbox for contact messages (the capture driver records it as the recipient).
