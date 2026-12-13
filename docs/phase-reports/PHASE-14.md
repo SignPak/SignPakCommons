@@ -135,7 +135,9 @@ needed:
   `{ updatePipeline: true }` for those, and refused it at startup (every request got 503).
 - The `Video` pre-validate hook no longer takes `next()` (mongoose 9 does not pass it).
 
-`dependencyFloors.test.js` now also pins mongoose ≥ 9.12.0 with this advisory. The production
+`dependencyFloors.test.js` now also pins mongoose ≥ 9.12.0 with this advisory. mongoose 9 logs a
+deprecation warning for `findOneAndUpdate(..., { new: true })` (it prefers `returnDocument:
+'after'`); it still works, and is left for a later clean-up because unit tests pin that option. The production
 audit went from 2 critical (and the moderate GHSA-25v4-hrwm-qj9f carried since Phase 12) to 0.
 The dev-only tree still reports the test database's own driver inside `mongodb-memory-server`
 and `glob`; CI's gate is `--omit=dev`.
@@ -183,6 +185,25 @@ and `glob`; CI's gate is `--omit=dev`.
   submit → the cooldown starts and the admin API shows `source: upload` with the trim; a sparse
   301 MB file is refused in the browser with "This file is 301 MB. Video files can be at most
   300 MB." and no request to `/submissions/file` is made.
+
+## Gate
+
+| Check | Result |
+| --- | --- |
+| Backend `npm run test:unit` | 255 tests, 255 passed, 0 failed (includes the TEST-CASES traceability check with the new rows) |
+| Backend `npm run test:integration` | 179 tests, 179 passed, 0 failed (real ffprobe/ffmpeg) |
+| Backend `npm run test:security` | 87 tests, 87 passed, 0 failed |
+| Backend `npm run test:coverage` | 521 passed; lines 95.56%, branches 90.24%, functions 92.96%; every group above its floor |
+| Frontend `npm run lint` | clean, 0 problems |
+| Frontend `npm test` | 31 files, 250 tests, 250 passed (unit 124, integration 126) |
+| Frontend `npm run test:coverage` | 250 passed; statements 60.69%, branches 57.02%, functions 55.5%, lines 63.83%; every floor met (none lowered) |
+| Frontend `npm run build` / `npm run check:bundle` | built; main chunk 271.87 kB (limit 300 kB) |
+| Docker image (`docker build` + `deploy/scripts/check-docker-image.sh`, after the mongoose upgrade) | all checks passed, including ffmpeg/ffprobe as `node`, the rotated-video conversion and the 30-minute timeout; shellcheck clean |
+| Memory (300 MB 1080p input, `--memory 1g`) | peak 274 MB, 22 s |
+| E2E full suite (`npm run e2e`), all three browsers | first run: 98 passed, 7 skipped (the known Chromium-only and Windows-WebKit skips), 3 failed: `admin-export.spec.js` pinned the old export columns. That spec now expects `source` (and `camera` for its recordings), like the two backend export tests; rerun: 3 passed. E-35 and E-36 passed in all three browsers |
+| `npm audit --omit=dev --audit-level=high` | backend 0 vulnerabilities (after mongoose 9.13.1; was 2 critical); frontend 0; e2e 0 |
+
+Locally, the E2E runs used `E2E_API_PORT=5299` (Windows reserves 5041–5140); CI uses the default.
 
 ## Deploying (to do on the server)
 
