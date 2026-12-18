@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 15** (backend 1.0.19, frontend 1.0.22):
+Counts as of **Phase 16** (backend 1.0.20, frontend 1.0.23):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 42 | 255 |
-| Integration (backend) | `backend/tests/integration/` | 25 | 179 |
-| Security (backend) | `backend/tests/security/` | 9 | 87 |
-| Unit (frontend) | `frontend/test/unit/` | 25 | 154 |
-| Integration (frontend) | `frontend/test/integration/` | 10 | 126 |
-| End-to-end | `e2e/tests/` | 20 | 119 (36 tests × 3 desktop browsers, of which the editor's axe check, the record flow and the upload limit run in Chromium only; plus, from Phase 15, the 5 phone-recording tests on an Android phone and the 3 phone-layout tests on an Android phone and an iPhone) |
-| **Total** | | **131** | **920** |
+| Unit (backend) | `backend/tests/unit/` | 44 | 266 |
+| Integration (backend) | `backend/tests/integration/` | 27 | 193 |
+| Security (backend) | `backend/tests/security/` | 9 | 88 |
+| Unit (frontend) | `frontend/test/unit/` | 30 | 198 |
+| Integration (frontend) | `frontend/test/integration/` | 10 | 128 |
+| End-to-end | `e2e/tests/` | 24 | 140 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit and the desktop three-signs test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
+| **Total** | | **144** | **1013** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite

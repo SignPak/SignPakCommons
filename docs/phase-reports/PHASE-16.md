@@ -271,7 +271,7 @@ Sign in as a contributor on each phone, with a category that has at least three 
 | Frontend `build` / `check:bundle` | main chunk 269.83 kB (limit 300 kB) |
 | Docker image (`check-docker-image.sh`) | all checks passed |
 | `npm audit --omit=dev --audit-level=high` | backend 0 high (1 moderate, semver), frontend 0, e2e 0 |
-| E2E full suite | first full run: 123 passed, 9 skipped, 8 failed; all 8 fixed and their 5 specs rerun green (18 passed). **A final full run is still to do.** |
+| E2E full suite (`npm run e2e`): three desktop browsers and both phones | **140 cases: 131 passed, 9 skipped (Chromium-only specs in the other browsers), 0 failed.** Earlier full runs: 123 passed / 8 failed (an export test still expecting no names, the player title with a wide font, admin buttons and a long test label on phones; all fixed), then 130 passed / 1 failed (WebKit measured Admin → Activity's Next button half-faded: buttons no longer transition opacity, so an enabled button never shows below 4.5:1) |
 
 **Vite security update (found by the gate):** GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0–8.3.6). Updated to **8.3.8** with npm 10 and `--before=2026-12-04` (`~8.3.8`), and the floor test raised to 8.3.7. Vite 8.4.1 was tried first but grew the main chunk to 321 kB (over the limit), so the patched 8.3 line is used.
 

@@ -32,7 +32,8 @@
   .brand-light .brand-accent { color: var(--color-turquoise); }
 
   /* ---------- Buttons ---------- */
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border-2 border-transparent px-6 py-2.5 font-ui text-[0.9375rem] font-bold leading-none tracking-[.01em] transition duration-150 disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border-2 border-transparent px-6 py-2.5 font-ui text-[0.9375rem] font-bold leading-none tracking-[.01em] transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-50; }
+  /* Phase 16: no opacity in the transition, so a button that becomes enabled (a pager once its page has loaded) is never shown half-faded, below the 4.5:1 contrast. */
   .btn:hover:not(:disabled) { transform: translateY(-1px); }
   .btn:active:not(:disabled) { transform: translateY(0); }
   .btn-block { @apply flex w-full justify-between text-left; }
