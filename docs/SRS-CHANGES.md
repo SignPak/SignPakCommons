@@ -23,6 +23,11 @@ team in Word; it is not in this repository. Each entry gives:
 | 12 | §9 Testing: Contributor Testing | No change needed (optional addition) |
 | 13 | FR13.6–FR13.8: contributors can upload a video file (Phase 14) | To do (team) |
 | 14 | FR12.1 / the export: the `source` column (Phase 14) | To do (team) |
+| 15 | FR13.4: recording on a phone (Phase 15; the ratio updated in Phase 16, entry 16) | To do (team) |
+| 16 | FR13.4a: the phone camera's framing (Phase 16) | To do (team) |
+| 17 | FR13.6–FR13.8: review in place, Undo instead of a confirmation, the next sign opens (Phase 16) | To do (team) |
+| 18 | FR12.1 / the export and the archive: take numbers and contributor folders (Phase 16) | To do (team) |
+| 19 | UI 3.1.1.3: the landing page, and About, Policy and Contact pages (Phase 16) | To do (team) |
 
 ## 1. The Figure 5 intro and Figure 5 (§2, Deployment Diagram)
 
@@ -403,3 +408,67 @@ countdown. Nothing is said about phones, orientation or which camera is used.
 
 And in §9 Contributor Testing: "Recording on an Android phone and an iPhone (portrait, both
 cameras)".
+
+## 16. FR13.4a: the phone camera's framing (Phase 16)
+
+**Current text:** entry 15's suggested FR13.4a says phone recordings are "portrait (9:16)".
+
+**Now:**
+- A phone asks for its camera's own picture (1280×720 ideal, no aspect ratio, `resizeMode: none`)
+  at its widest zoom, so the browser does not crop or scale it. The preview shows the whole
+  picture.
+- Only when the camera still answers in landscape while the phone is upright is the recording a
+  **3:4** centre crop (it was 9:16, which kept a third of a 16:9 picture's width; 3:4 keeps 42%).
+- `?camdebug=1` shows what the camera sends, for support.
+
+**Suggested:** in FR13.4a, replace "shall record in portrait (9:16)" with "shall record in
+portrait, cropping a landscape camera picture to 3:4 if needed".
+
+## 17. FR13.6–FR13.8: review in place, Undo instead of a confirmation, the next sign (Phase 16)
+
+**Current text:** FR13.6–FR13.8 describe reviewing, trimming and mirroring a recording, then
+submitting it.
+
+**Now:**
+- After Stop (or choosing a file) the take is reviewed on the same page, with **Submit & next**,
+  Retake and Trim. Trim and Mirror apply as soon as they are changed; there is no separate
+  editor step (the editor page still exists as a link).
+- There is no "are you sure" dialog. After Submit & next a "Submitted — Undo" notice stays for
+  5 seconds before the upload starts; Undo brings the take back. Once uploaded a take still
+  cannot be watched, edited or deleted by the contributor.
+- The next sign the contributor has not recorded opens by itself; after the last one in a
+  category, the next category or the library is offered.
+- A file upload's "I recorded it myself" declaration is ticked once per session, and still
+  sent and stored with every file. The cooldown, the consent notice and the limits are unchanged.
+
+**Suggested:** in FR13.8 replace any confirmation step with: "The system shall let the
+contributor undo a submission for 5 seconds before it is uploaded, and shall then open the
+next sign the contributor has not yet recorded."
+
+## 18. FR12.1 / the export and the archive: take numbers and contributor folders (Phase 16)
+
+**Current text:** see entries 10 and 14 (the export's columns).
+
+**Now:**
+- Recordings are stored as `commons/<Name (id6)>/<Category>/<Sign>/<sign>__take-NN__<date>`.
+  Per the owner's decision, the contributor's name appears **only** in the archive path and in
+  the export's `contributorFolder` column; the export still holds no email address.
+- The export gains `takeNumber` and `contributorFolder`, and a by-sign view (`?view=by-sign`).
+- An admin can delete one submission (its Drive file first, then the record; logged).
+
+**Suggested:** if the SRS lists the export's columns, add "the take number and the
+contributor's archive folder". If it says the dataset is anonymous, say instead that names
+appear only in the archive folder names, for the team's use, and are removed before a dataset is
+released.
+
+## 19. UI 3.1.1.3: the landing page (Phase 16)
+
+**Current text:** UI 3.1.1.3 describes the public landing page and its sections.
+
+**Now:** the landing page has the introduction, a three-step "How it works", the live community
+counts and one call to action. About, Policy (data and privacy guidelines) and Contact (the
+contact form) are separate pages, linked from the header and the footer.
+
+**Suggested:** list About, Policy and Contact as pages of the public site rather than sections
+of the landing page.
+

@@ -7,6 +7,7 @@
   .player-grid[data-orientation='portrait'], .editor-grid[data-orientation='portrait'] { @apply lg:grid-cols-[minmax(0,27rem)_minmax(0,34rem)] lg:justify-center; }
   .player-grid[data-orientation='square'] { @apply lg:grid-cols-[1.1fr_.8fr]; }
   .player-meta { @apply flex flex-col justify-between gap-5 py-7 sm:flex-row sm:items-end; }
+  .player-meta > div { min-width: 0; } /* a long title wraps, so Skip / Back to videos keeps its place on screen */
   .player-side { @apply self-start rounded-3xl border border-line bg-surface p-6 shadow-soft sm:p-8; }
 
   /*
@@ -136,12 +137,18 @@
   .player-title { @apply mt-1; }
   .player-skip { @apply inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-start whitespace-nowrap rounded-full px-3 font-ui text-sm font-bold text-muted underline-offset-4 hover:text-accent-ink hover:underline sm:self-end; }
   @media (max-width: 767px) {
-    .player-top { @apply py-0; }
-    .recorder-status { @apply text-sm; } /* C6: 14 px on a phone */ /* C6: its Back link is 44 px tall itself (layout.css). */
+    .player-top { @apply py-0; } /* C6: its Back link is 44 px tall itself (layout.css). */
+    .recorder-status { @apply text-sm; } /* C6: 14 px on a phone */
     .player-grid { @apply gap-3; }
     .player-grid .base-player .video-frame { --video-max-h: 42svh; }
     .player-meta { @apply flex-row items-center gap-3 py-3; }
     .player-title { font-size: 1.5rem; line-height: 1.2; }
+    /* C9.1: a compact title, so a long category or sign name never pushes Start recording and
+       Upload off the screen: the category on one line, the sign on at most two (the full text
+       stays in the page for screen readers). */
+    .player-meta .eyebrow { @apply mb-1 block overflow-hidden text-ellipsis whitespace-nowrap; }
+    .player-meta .eyebrow::before { display: none; }
+    .player-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .player-side { @apply border-0 bg-transparent p-0 shadow-none; }
     .player-side .recorder:not(.is-camera-view) > .recorder-status { @apply hidden; }
   }

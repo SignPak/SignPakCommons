@@ -103,9 +103,20 @@ test('C6: on a phone every link, checkbox label and menu is 44 px to tap, no tex
   expect({ ...signedOut, ...signedIn, ...review }, 'small targets or text on a phone').toEqual({})
 })
 
-test('C7: every admin page fits 360×800 and 412×915: tables scroll inside their own box, the page never scrolls sideways', async ({ page }) => {
+const webm = () => Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(3000, 7)])
+
+test('C7: every admin page fits 360×800 and 412×915: tables scroll inside their own box, the page never scrolls sideways', async ({ page, request, playwright }, testInfo) => {
   test.setTimeout(180_000)
+  // Every admin table has at least one row (a category, a video, a contributor, a submission), so
+  // the row buttons are checked whatever other tests have left in the database.
+  const { video } = await publishedVideo(playwright, `phone-admin-${testInfo.project.name}-${Date.now()}`)
   await page.setViewportSize(UPRIGHT)
+  await signUpThroughUi(page, request, { email: uniqueEmail(`phone-admin-${testInfo.project.name}`), firstName: 'Rida' })
+  const sent = await page.request.post('/api/v1/submissions', {
+    multipart: { videoId: video.id, trimStart: '0', trimEnd: '2', duration: '3', mirrored: 'false', recording: { name: 'take.webm', mimeType: 'video/webm', buffer: webm() } },
+  })
+  expect(sent.status(), await sent.text()).toBe(201)
+  await page.context().clearCookies()
   await page.goto('/login')
   await page.getByLabel('Email address').fill(ADMIN.email)
   await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
