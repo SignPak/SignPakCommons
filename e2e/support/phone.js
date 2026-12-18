@@ -15,13 +15,15 @@ export const SIDEWAYS = { width: 915, height: 412 }
  */
 export async function watchCamera(page, { landscape = false } = {}) {
   await page.addInitScript((forceLandscape) => {
-    const camera = { log: [], wakeLocks: 0 }
+    const camera = { log: [], wakeLocks: 0, requests: [] }
     window.__camera = camera
     const media = navigator.mediaDevices
     const getUserMedia = media.getUserMedia.bind(media)
     media.getUserMedia = async (constraints) => {
       const facing = constraints?.video?.facingMode ?? 'none'
       camera.log.push(`request ${facing}`)
+      // Phase 16 (A2): what was asked for, to check the phone request has no forced shape.
+      camera.requests.push(JSON.parse(JSON.stringify(constraints ?? null)))
       const stream = await getUserMedia(forceLandscape ? { video: { width: { exact: 1280 }, height: { exact: 720 } }, audio: false } : constraints)
       for (const track of stream.getVideoTracks()) {
         const stop = track.stop.bind(track)

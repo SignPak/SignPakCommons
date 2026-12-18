@@ -1,7 +1,13 @@
 /**
- * Phase 15: the camera on phones. Recordings made on a phone are portrait (9:16): the camera is
- * asked for 720×1280, and a camera that still answers in landscape is centre-cropped through a
- * canvas. Desktops ask for the camera exactly as before (DESKTOP_VIDEO).
+ * Phase 15: the camera on phones. Desktops ask for the camera exactly as before (DESKTOP_VIDEO).
+ *
+ * Phase 16 (A2): phones looked "too zoomed". Asking for 720×1280 at 9:16 let Chrome crop the
+ * sensor's picture to that shape (resizeMode 'crop-and-scale'), and a camera that still answered
+ * in landscape was then cut to 9:16 again, keeping only about a third of its width. Now a phone
+ * asks for the camera's own picture (1280×720 ideal, resizeMode 'none', no aspect ratio) and lets
+ * the browser turn it upright; any optical zoom is set to its minimum; and only a camera that still
+ * answers in landscape while the phone is upright is cropped, to 3:4 portrait, which keeps
+ * 42% of a 16:9 picture's width (56% of a 4:3 one) instead of 32%.
  */
 
 // A touch screen up to ~900 px wide (a phone held upright), or one at most 500 px tall (the same
@@ -10,15 +16,45 @@ export const PHONE_QUERY = '(pointer: coarse) and (max-width: 900px), (pointer: 
 export const LANDSCAPE_QUERY = '(orientation: landscape)'
 export const DESKTOP_VIDEO = { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
 
-const RATIO = 9 / 16
+// Phase 16: the fallback crop is 3:4 portrait (it was 9:16).
+export const CROP_RATIO = 3 / 4
+const RATIO = CROP_RATIO
 const MAX_HEIGHT = 1280
 const FACING_KEY = 'signpak:camera-facing'
 const FACINGS = ['user', 'environment']
 
-/** getUserMedia constraints: the desktop request as before, or portrait 9:16 on a phone. Never sound. */
+/**
+ * getUserMedia constraints: the desktop request as before, or on a phone the camera's own picture,
+ * uncropped (no aspect ratio, resizeMode 'none'). Never sound.
+ */
 export function cameraConstraints({ phone = false, facingMode = 'user' } = {}) {
   if (!phone) return { video: DESKTOP_VIDEO, audio: false }
-  return { video: { facingMode, width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: RATIO } }, audio: false }
+  return { video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: { ideal: 'none' } }, audio: false }
+}
+
+/**
+ * Phase 16 (A2): a phone camera that starts zoomed in (some Android builds do) is set to its
+ * widest. Returns the zoom applied, or null when there was nothing to change or it can't zoom.
+ */
+export async function applyMinimumZoom(track) {
+  try {
+    const min = track?.getCapabilities?.()?.zoom?.min
+    const current = track?.getSettings?.()?.zoom
+    if (typeof min !== 'number' || typeof current !== 'number' || current <= min) return null
+    await track.applyConstraints({ advanced: [{ zoom: min }] })
+    return min
+  } catch {
+    return null
+  }
+}
+
+/** Phase 16 (A2): a camera picture that is landscape while the phone is upright needs the 3:4 crop. */
+export const needsPortraitCrop = ({ width = 0, height = 0 } = {}, sideways = false) => width > height && !sideways
+
+/** The share of the camera picture's width the crop keeps, in whole percent. */
+export function keptWidthPercent(width, height) {
+  if (!width || !height) return 100
+  return Math.round((portraitCrop(width, height).sw / width) * 100)
 }
 
 export const otherFacing = (facingMode) => (facingMode === 'environment' ? 'user' : 'environment')
@@ -50,8 +86,8 @@ export async function countCameras(mediaDevices) {
 const even = (value) => Math.max(2, Math.floor(value / 2) * 2)
 
 /**
- * The centred 9:16 part of a width × height picture (sx, sy, sw, sh) and the size to draw it at:
- * at most 1280 high, never larger than the source, with even sides (H.264 needs them).
+ * The centred 3:4 portrait part of a width × height picture (sx, sy, sw, sh) and the size to draw
+ * it at: at most 1280 high, never larger than the source, with even sides (H.264 needs them).
  */
 export function portraitCrop(width, height) {
   const tooWide = width / height > RATIO
@@ -63,7 +99,7 @@ export function portraitCrop(width, height) {
 
 /**
  * Draws a landscape camera stream onto a portrait canvas and returns the canvas's stream. The crop
- * follows the camera picture frame by frame (a phone turned mid-take still gives a 9:16 recording).
+ * follows the camera picture frame by frame (a phone turned mid-take still gives a 3:4 recording).
  * Nothing is mirrored: the saved recording shows what the camera saw. stop() ends the canvas and
  * the camera.
  */

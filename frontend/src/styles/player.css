@@ -62,6 +62,11 @@
    */
   html.camera-view-open, html.camera-view-open body { overflow: hidden; }
   .recorder-video.is-rear { @apply scale-x-100; }
+  /* Phase 16 (A1): ?camdebug=1 only. */
+  .camera-debug { position: absolute; z-index: 64; left: 0.5rem; top: 0.5rem; max-width: min(92%, 26rem); max-height: 70%; overflow: auto; border-radius: 0.75rem; background: rgb(0 0 0 / 0.78); padding: 0.5rem 0.75rem; color: #fff; text-align: left; font-size: 0.75rem; line-height: 1.35; }
+  .camera-debug pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; }
+  .camera-debug-copy { @apply mt-2 mr-2 inline-flex min-h-11 items-center rounded-full bg-white px-4 font-semibold text-black; }
+  .recorder.is-camera-view .camera-debug { position: fixed; top: calc(3.5rem + env(safe-area-inset-top, 0px)); }
   .recorder-upright { @apply mb-3 rounded-2xl px-4 py-3 text-center font-ui text-sm font-bold; background-color: var(--danger-soft); color: var(--danger); }
   .recorder.is-camera-view .recorder-stage { position: fixed; inset: 0; z-index: 60; margin: 0; width: 100%; height: 100dvh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
   .recorder.is-camera-view .recorder-video:not([controls]) { @apply object-contain; }

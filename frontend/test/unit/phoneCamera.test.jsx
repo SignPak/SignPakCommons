@@ -64,13 +64,13 @@ describe('phone camera', () => {
     expect(result.current.stream).toBe(stream)
   })
 
-  it('FR13.4: on a phone a portrait camera is recorded as it comes, and a landscape one through the 9:16 crop', async () => {
+  it('FR13.4/A2: on a phone a portrait camera is recorded as it comes, and a landscape one through the 3:4 crop', async () => {
     const upright = cameraStream('upright')
     queue.push(upright)
     const { result } = renderHook(() => useRecorder('video-1'), { wrapper })
     await act(async () => { await result.current.prepare({ phone: true }) })
     expect(getUserMedia).toHaveBeenLastCalledWith({
-      video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } },
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: { ideal: 'none' } },
       audio: false,
     })
     expect(result.current.stream).toBe(upright)
@@ -141,5 +141,27 @@ describe('phone camera', () => {
     await act(async () => { expect(await result.current.switchCamera()).toBe(false) })
     expect(result.current.error).toMatch(/being used by another app/)
     expect(result.current.status).toBe('idle')
+  })
+})
+
+describe('Phase 16 (A2): framing on a phone', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks() })
+
+  it('A2: a zoomed camera is set to its widest before it is used, and a sideways phone is not cropped', async () => {
+    const applyConstraints = vi.fn(async () => {})
+    const track = {
+      readyState: 'live', stop: vi.fn(), addEventListener: vi.fn(), applyConstraints,
+      getSettings: () => ({ width: 1280, height: 720, zoom: 2 }), getCapabilities: () => ({ zoom: { min: 1, max: 5 } }),
+    }
+    const stream = { getVideoTracks: () => [track], getTracks: () => [track] }
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: vi.fn(async () => stream), enumerateDevices: async () => [] }, configurable: true })
+    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    vi.stubGlobal('matchMedia', (query) => ({ matches: query === '(orientation: landscape)', addEventListener() {}, removeEventListener() {} }))
+    const { result } = renderHook(() => useRecorder('video-1'), { wrapper })
+    await act(async () => { await result.current.prepare({ phone: true }) })
+    expect(applyConstraints).toHaveBeenCalledWith({ advanced: [{ zoom: 1 }] })
+    expect(createPortraitStream).not.toHaveBeenCalled()
+    expect(result.current.stream).toBe(stream)
+    expect(result.current.cameraInfo).toEqual({ track, cropped: false, keptWidth: 100 })
   })
 })

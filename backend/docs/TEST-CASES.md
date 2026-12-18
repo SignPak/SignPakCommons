@@ -683,13 +683,13 @@ a new route cannot be added without an access decision.
 | FU-123 | `UploadQueueProvider.test.jsx` | FR13.8: an uploaded video file goes to the file route with the declaration and trim, then shows “Processing on the server…” until it is accepted | FR13.8 | — (Phase 14) | unit |
 | FU-124 | `UploadQueueProvider.test.jsx` | FR13.7: an uploaded file over the file size limit is refused before uploading | FR13.7 | — (Phase 14) | unit |
 | FU-125 | `camera.test.js` | FR13.4: on a desktop the camera request is exactly the one used before phone recording | FR13.4 | — (Phase 15) | unit |
-| FU-126 | `camera.test.js` | FR13.4: on a phone the camera is asked for portrait 720×1280 (9:16), the chosen camera, and no sound | FR13.4 | — (Phase 15) | unit |
+| FU-126 | `camera.test.js` | A2: on a phone the camera is asked for its own picture (1280×720 ideal, resizeMode none, no aspect ratio), the chosen camera, and no sound | FR13.4 | — (Phase 15) | unit |
 | FU-127 | `camera.test.js` | FR13.4: phone mode means a touch screen at most about 900 px wide, or a sideways phone | FR13.4 | — (Phase 15) | unit |
-| FU-128 | `camera.test.js` | FR13.4: a 1280×720 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-129 | `camera.test.js` | FR13.4: a 640×480 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-130 | `camera.test.js` | FR13.4: a 1920×1080 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-131 | `camera.test.js` | FR13.4: a 2560×1440 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-132 | `camera.test.js` | FR13.4: a 720×1600 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-128 | `camera.test.js` | A2: a 1280×720 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-129 | `camera.test.js` | A2: a 640×480 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-130 | `camera.test.js` | A2: a 1920×1080 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-131 | `camera.test.js` | A2: a 2560×1440 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-132 | `camera.test.js` | A2: a 720×1600 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
 | FU-133 | `camera.test.js` | FR13.4: the chosen camera is remembered for the session, and anything else reads as the front camera | FR13.4 | — (Phase 15) | unit |
 | FU-134 | `camera.test.js` | FR13.4: cameras are counted from the device list, and an unreadable list counts none | FR13.4 | — (Phase 15) | unit |
 | FU-135 | `camera.test.js` | FR13.4: a landscape camera is drawn through a canvas into a portrait stream, and stopping it stops the camera | FR13.4 | — (Phase 15) | unit |
@@ -698,7 +698,7 @@ a new route cannot be added without an access decision.
 | FU-138 | `phoneHooks.test.jsx` | FR13.4: the screen is kept awake while recording, released afterwards, and asked again when the tab comes back | FR13.4 | — (Phase 15) | unit |
 | FU-139 | `phoneHooks.test.jsx` | FR13.4: without the Wake Lock API, or when it is refused, recording goes on | FR13.4 | — (Phase 15) | unit |
 | FU-140 | `phoneCamera.test.jsx` | FR13.4: a desktop asks for the camera exactly as before and records its stream as it comes | FR13.4 | — (Phase 15) | unit |
-| FU-141 | `phoneCamera.test.jsx` | FR13.4: on a phone a portrait camera is recorded as it comes, and a landscape one through the 9:16 crop | FR13.4 | — (Phase 15) | unit |
+| FU-141 | `phoneCamera.test.jsx` | FR13.4/A2: on a phone a portrait camera is recorded as it comes, and a landscape one through the 3:4 crop | FR13.4 | — (Phase 15) | unit |
 | FU-142 | `phoneCamera.test.jsx` | FR13.4: switching camera stops the old camera before asking for the other one, and the choice lasts the session | FR13.4 | — (Phase 15) | unit |
 | FU-143 | `phoneCamera.test.jsx` | FR13.4: a remembered back camera is the one asked for next time in this session | FR13.4 | — (Phase 15) | unit |
 | FU-144 | `phoneCamera.test.jsx` | FR13.4: the cameras are counted once the camera is allowed, and a failed switch says why | FR13.4 | — (Phase 15) | unit |
@@ -712,6 +712,15 @@ a new route cannot be added without an access decision.
 | FU-152 | `PhoneRecorder.test.jsx` | FR13.4: closing the camera releases it and leaves the full-screen view | FR13.4 | — (Phase 15) | unit |
 | FU-153 | `PhoneRecorder.test.jsx` | FR13.4: a desktop keeps the old flow: no full-screen view, no Switch camera and no upright message | FR13.4 | — (Phase 15) | unit |
 | FU-154 | `FileUpload.test.jsx` | QA-20: the sound note is below the black preview, not on it, and is not shown when there is no preview | QA-20 | — (Phase 15) | unit |
+| FU-155 | `CameraDebug.test.jsx` | A1: it appears only with ?camdebug=1 | FR13.4 | — (Phase 16) | unit |
+| FU-156 | `CameraDebug.test.jsx` | A1: it lists the settings, the capabilities, the crop and the screen | FR13.4 | — (Phase 16) | unit |
+| FU-157 | `CameraDebug.test.jsx` | A1: a browser without getCapabilities says so, and no crop reads "off" | FR13.4 | — (Phase 16) | unit |
+| FU-158 | `CameraDebug.test.jsx` | A1: Copy puts the whole readout on the clipboard | FR13.4 | — (Phase 16) | unit |
+| FU-159 | `CameraDebug.test.jsx` | A1: a refused clipboard says how to copy by hand | FR13.4 | — (Phase 16) | unit |
+| FU-160 | `camera.test.js` | A2: the 3:4 crop keeps 42% of a 16:9 picture's width (9:16 kept 32%) and 56% of a 4:3 one | FR13.4 | — (Phase 16) | unit |
+| FU-161 | `camera.test.js` | A2: only a picture that is landscape while the phone is upright is cropped | FR13.4 | — (Phase 16) | unit |
+| FU-162 | `camera.test.js` | A2: a zoomed-in camera is set to its minimum zoom; one at its minimum, or without zoom, is left alone | FR13.4 | — (Phase 16) | unit |
+| FU-163 | `phoneCamera.test.jsx` | A2: a zoomed camera is set to its widest before it is used, and a sideways phone is not cropped | FR13.4 | — (Phase 16) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -845,13 +854,14 @@ API with an in-memory database.
 | E-35 | `file-upload.spec.js` | FR13.8: choose a video file, trim it, tick the declaration and submit; it is accepted and stored as an upload | FR13.8 | — (Phase 14) | E2E |
 | E-36 | `file-upload.spec.js` | FR13.7: a video file over 300 MB is refused in the browser with the limit, and nothing is uploaded | FR13.7 | — (Phase 14) | E2E |
 | E-37 | `phone-recording.spec.js` | FR13.4: on a phone the camera fills the screen with the example in a corner; the take is portrait, the screen stays awake, and it is submitted | FR13.4 | — (Phase 15) | E2E |
-| E-38 | `phone-recording.spec.js` | FR13.4: a phone camera that answers in landscape is cropped to 9:16, so the recording is still portrait | FR13.4 | — (Phase 15) | E2E |
+| E-38 | `phone-recording.spec.js` | FR13.4/A2: a phone camera that answers in landscape is cropped to 3:4, so the recording is still portrait | FR13.4 | — (Phase 15) | E2E |
 | E-39 | `phone-recording.spec.js` | FR13.4: Switch camera stops the old camera first, shows the back camera unmirrored, is off during a take, and is remembered for the session | FR13.4 | — (Phase 15) | E2E |
 | E-40 | `phone-recording.spec.js` | FR13.4: a sideways phone cannot record: the message shows, Record is disabled and the countdown waits until it is upright | FR13.4 | — (Phase 15) | E2E |
 | E-41 | `phone-recording.spec.js` | QA-20: the full-screen camera view has no serious accessibility problems | QA-20 | — (Phase 15) | E2E |
 | E-42 | `phone-layout.spec.js` | FR13.4: every contributor page fits 360×800 and 412×915: no sideways scrolling, nothing cut off, and 44 px tap targets | FR13.4 | — (Phase 15) | E2E |
 | E-43 | `phone-layout.spec.js` | QA-20: every contributor page has no serious accessibility problems at 360×800 and 412×915 | QA-20 | — (Phase 15) | E2E |
 | E-44 | `phone-layout.spec.js` | FR13.4: the pages still fit a phone when the site fonts have not loaded and a wide fallback font is drawn | FR13.4 | — (Phase 15) | E2E |
+| E-45 | `phone-recording.spec.js` | A1/A2: ?camdebug=1 shows what the camera sends; the phone asks for the camera's own picture (no aspect ratio, resizeMode none) | FR13.4 | — (Phase 16) | E2E |
 
 ## 7. Gaps to close in later phases
 

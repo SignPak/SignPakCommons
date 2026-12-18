@@ -6,6 +6,8 @@ import { LANDSCAPE_QUERY, PHONE_QUERY } from '../utils/camera'
 import { formatTime } from '../utils/format'
 import { ACCEPTED_VIDEO_FILES, MAX_FILE_UPLOAD_MB, MAX_RECORDING_SECONDS, videoFileProblem, videoLengthProblem } from '../utils/limits'
 import { readVideoFile } from '../utils/videoFile'
+import CameraDebug from './CameraDebug'
+import { cameraDebugOn } from '../utils/cameraDebug'
 import { Alert, Arrow, Button } from './ui'
 
 /**
@@ -20,8 +22,10 @@ import { Alert, Arrow, Button } from './ui'
  */
 export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit, allowFileUpload = false }) {
   const {
-    recording, status, error, notice, elapsed, stream, prepare, start, stop, discard, saveUpload, facingMode, cameraCount, switchCamera, closeCamera,
+    recording, status, error, notice, elapsed, stream, prepare, start, stop, discard, saveUpload, facingMode, cameraCount, switchCamera, closeCamera, cameraInfo,
   } = useRecorder(video.id)
+  // Phase 16 (A1): the camera readout, only with ?camdebug=1.
+  const [debug] = useState(() => cameraDebugOn())
   const phone = useMediaQuery(PHONE_QUERY)
   const sideways = useMediaQuery(LANDSCAPE_QUERY) && phone
   const sidewaysNow = useRef(sideways)
@@ -173,6 +177,7 @@ export default function RecorderPanel({ video, baseRef, aspect, onSaveAndEdit, a
         />
         {!isRecording && recording && countdown === null && !cameraView && <video key={recording.url} src={recording.url} className="recorder-video" controls playsInline aria-label="Your recording" />}
         {!isRecording && !recording && !stream && <p className="recorder-empty">{busy ? 'Waiting for camera permission…' : 'Your camera preview will appear here.'}</p>}
+        {debug && stream && showCameraPreview && <CameraDebug info={cameraInfo} stream={stream} />}
         {countdown !== null && (
           <div className="recorder-countdown" role="status" aria-live="assertive">
             <strong>{countdown}</strong>

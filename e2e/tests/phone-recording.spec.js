@@ -86,7 +86,8 @@ test('FR13.4: on a phone the camera fills the screen with the example in a corne
   expect(item).toMatchObject({ source: 'camera', mirrored: false })
 })
 
-test('FR13.4: a phone camera that answers in landscape is cropped to 9:16, so the recording is still portrait', async ({ page, request, playwright }, testInfo) => {
+// Phase 16 (A2, the owner's change): the fallback crop is 3:4, not 9:16.
+test('FR13.4/A2: a phone camera that answers in landscape is cropped to 3:4, so the recording is still portrait', async ({ page, request, playwright }, testInfo) => {
   test.setTimeout(120_000)
   await watchCamera(page, { landscape: true })
   await contributorOnWatchPage(page, request, playwright, testInfo, 'phone-crop')
@@ -95,7 +96,7 @@ test('FR13.4: a phone camera that answers in landscape is cropped to 9:16, so th
   await expect.poll(async () => { const { width, height } = await videoSize(preview); return height > width }).toBe(true)
   const size = await videoSize(await recordTake(page))
   expect(size.height, `recording ${size.width}×${size.height}`).toBeGreaterThan(size.width)
-  expect(size.width / size.height).toBeCloseTo(9 / 16, 1)
+  expect(size.width / size.height).toBeCloseTo(3 / 4, 1)
   // Stopping the take turned the camera itself off, not only the canvas.
   expect(await cameraLog(page)).toEqual(['request user', 'stop user'])
 })
@@ -166,4 +167,32 @@ test('QA-20: the full-screen camera view has no serious accessibility problems',
   await expect(stopButton(page)).toBeVisible({ timeout: 15_000 })
   expect(await seriousProblems(page), 'camera view, recording').toEqual([])
   await stopButton(page).click()
+})
+
+test('A1/A2: ?camdebug=1 shows what the camera sends; the phone asks for the camera\'s own picture (no aspect ratio, resizeMode none)', async ({ page, request, playwright }, testInfo) => {
+  test.setTimeout(120_000)
+  await watchCamera(page)
+  const video = await contributorOnWatchPage(page, request, playwright, testInfo, 'phone-camdebug')
+  // Without the flag there is no readout.
+  await startButton(page).click()
+  await expect(recordButton(page)).toBeVisible()
+  await expect(page.getByLabel('Camera diagnostics')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close camera' }).click()
+
+  await page.goto(`/watch?v=${video.id}&camdebug=1`)
+  await startButton(page).click()
+  const readout = page.getByTestId('camera-debug-text')
+  await expect(readout).toContainText('Camera settings')
+  await expect(readout).toContainText(/Canvas crop: (on \(3:4\), keeps \d+% of the width|off)/)
+  await expect(readout).toContainText('Device pixel ratio:')
+  const [asked] = await page.evaluate(() => window.__camera.requests)
+  expect(asked.video).toEqual({ facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: { ideal: 'none' } })
+  const text = await readout.textContent()
+  // PHASE-16.md reports which path each phone profile takes: this is the evidence.
+  testInfo.annotations.push({ type: 'camera path', description: text.split('\n').filter((line) => /width:|height:|resizeMode:|Canvas crop/.test(line)).slice(0, 4).concat(text.match(/Canvas crop: .*/)).join(' | ') })
+  await testInfo.attach('camera-readout.txt', { body: text, contentType: 'text/plain' })
+  for (const button of await page.locator('.camera-debug button').all()) {
+    const box = await button.boundingBox()
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  }
 })

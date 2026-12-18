@@ -16,7 +16,7 @@ function describeError(error) {
 /** Camera + MediaRecorder for one video. The finished take is stored in RecordingContext. */
 export function useRecorder(videoId) {
   const {
-    recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount,
+    recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount, cameraInfo,
   } = useRecordings()
   const [status, setStatus] = useState('idle') // idle | requesting | recording
   const [error, setError] = useState('')
@@ -171,6 +171,6 @@ export function useRecorder(videoId) {
   // facingMode, cameraCount, switchCamera, closeCamera: Phase 15, recording on a phone.
   return {
     recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard, saveUpload,
-    facingMode: cameraFacing, cameraCount, switchCamera, closeCamera,
+    facingMode: cameraFacing, cameraCount, switchCamera, closeCamera, cameraInfo,
   }
 }

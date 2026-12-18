@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { RecordingContext } from './RecordingContext'
-import { cameraConstraints, countCameras, createPortraitStream, readFacing, saveFacing } from '../utils/camera'
+import {
+  LANDSCAPE_QUERY, applyMinimumZoom, cameraConstraints, countCameras, createPortraitStream, keptWidthPercent, needsPortraitCrop, readFacing, saveFacing,
+} from '../utils/camera'
 
 const revoke = (recording) => { if (recording?.url) URL.revokeObjectURL(recording.url) }
 
@@ -24,6 +26,8 @@ export default function RecordingProvider({ children }) {
   const [cameraCount, setCameraCount] = useState(0)
   // Portrait crops of a landscape phone camera: stopping one stops its canvas and the camera.
   const croppedStreams = useRef(new WeakMap())
+  // Phase 16 (A1): the phone camera's own track and whether it is cropped, for ?camdebug=1.
+  const [cameraInfo, setCameraInfo] = useState(null)
   useEffect(() => { latest.current = recordings }, [recordings])
 
   const saveRecording = useCallback((videoId, { blob, duration, mimeType }) => {
@@ -93,16 +97,23 @@ export default function RecordingProvider({ children }) {
     const constraints = phone ? cameraConstraints({ phone, facingMode: facingMode ?? readFacing() }) : cameraConstraints()
     const request = navigator.mediaDevices.getUserMedia(constraints).then(async (camera) => {
       let stream = camera
+      let info = null
       if (phone) {
         countCameras(navigator.mediaDevices).then(setCameraCount)
-        const { width = 0, height = 0 } = camera.getVideoTracks()[0]?.getSettings?.() ?? {}
-        if (width > height) {
-          const cropped = await createPortraitStream(camera).catch(() => null)
+        const track = camera.getVideoTracks()[0]
+        // Phase 16 (A2): widest zoom first, then crop only a picture still landscape while upright.
+        await applyMinimumZoom(track)
+        const settings = track?.getSettings?.() ?? {}
+        const sideways = Boolean(window.matchMedia?.(LANDSCAPE_QUERY)?.matches)
+        let cropped = null
+        if (needsPortraitCrop(settings, sideways)) {
+          cropped = await createPortraitStream(camera).catch(() => null)
           if (cropped) {
             stream = cropped.stream
             croppedStreams.current.set(stream, cropped.stop)
           }
         }
+        info = { track, cropped: Boolean(cropped), keptWidth: cropped ? keptWidthPercent(settings.width, settings.height) : 100 }
       }
       if (epoch !== cameraEpoch.current) {
         stopStream(stream)
@@ -111,12 +122,14 @@ export default function RecordingProvider({ children }) {
       }
       cameraStreamRef.current = stream
       setCameraStream(stream)
+      setCameraInfo(info)
       camera.getVideoTracks().forEach((track) => {
         track.addEventListener('ended', () => {
           if (cameraStreamRef.current !== stream) return
           stopStream(stream)
           cameraStreamRef.current = null
           setCameraStream(null)
+          setCameraInfo(null)
         }, { once: true })
       })
       return stream
@@ -133,6 +146,7 @@ export default function RecordingProvider({ children }) {
     if (cameraStreamRef.current === stream) {
       cameraStreamRef.current = null
       setCameraStream(null)
+      setCameraInfo(null)
     }
   }, [stopStream])
 
@@ -149,7 +163,7 @@ export default function RecordingProvider({ children }) {
   }, [userId, stopStream])
 
   const value = useMemo(() => ({
-    recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount,
-  }), [recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount])
+    recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount, cameraInfo,
+  }), [recordings, saveRecording, saveUpload, removeRecording, updateEdit, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount, cameraInfo])
   return <RecordingContext.Provider value={value}>{children}</RecordingContext.Provider>
 }
