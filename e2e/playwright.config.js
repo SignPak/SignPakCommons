@@ -89,7 +89,8 @@ export default defineConfig({
         },
       },
     },
-    { name: 'phone-webkit', testMatch: /phone-layout\.spec\.js/, use: { ...devices['iPhone 13'] } },
+    // Phase 16: the iPhone also submits video files in a row (it has no fake camera to record with).
+    { name: 'phone-webkit', testMatch: /phone-(layout|upload-three)\.spec\.js/, use: { ...devices['iPhone 13'] } },
   ],
 
   webServer: [

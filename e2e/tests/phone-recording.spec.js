@@ -19,7 +19,10 @@ async function contributorOnWatchPage(page, request, playwright, testInfo, label
   return video
 }
 
-/** Records for a moment in the camera view and stops; the view closes and the take is shown. */
+/**
+ * Records for a moment in the camera view and stops. Phase 16 (B1, the owner's change): the take is
+ * then reviewed inside the same full-screen view, which stays open.
+ */
 async function recordTake(page) {
   await recordButton(page).click()
   await expect(stopButton(page)).toBeVisible({ timeout: 15_000 })
@@ -27,7 +30,8 @@ async function recordTake(page) {
   await stopButton(page).click()
   const take = page.getByLabel('Your recording')
   await expect(take).toBeVisible()
-  await expect(page.locator('.recorder')).not.toHaveClass(/is-camera-view/)
+  await expect(page.locator('.recorder')).toHaveClass(/is-camera-view/)
+  await expect(page.getByRole('button', { name: /Submit & next/ })).toBeInViewport({ ratio: 1 })
   return take
 }
 
@@ -68,15 +72,23 @@ test('FR13.4: on a phone the camera fills the screen with the example in a corne
   expect(await page.evaluate(() => window.__camera.wakeLocks)).toBeGreaterThanOrEqual(1)
   const size = await videoSize(take)
   expect(size.height, `recording ${size.width}×${size.height}`).toBeGreaterThan(size.width)
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
 
-  await page.getByRole('button', { name: /Save and edit video/ }).click()
-  await expect(page).toHaveURL(/\/watch\/edit/)
+  // C9.4/C9.8: the trim opens as a sheet under the take, which stays visible above it.
+  await page.getByRole('button', { name: 'Trim' }).click()
+  const sheet = page.getByRole('group', { name: 'Trim and mirror' })
+  const sheetBox = await sheet.boundingBox()
+  const takeBox = await take.boundingBox()
+  expect(sheetBox.y + sheetBox.height).toBeCloseTo(viewport.height, 0)
+  expect(takeBox.y).toBeLessThan(sheetBox.y)
   await page.getByLabel('Trim start').fill('0.2')
-  await page.getByRole('button', { name: 'Confirm trim' }).click()
-  await page.getByRole('button', { name: /Submit recording/ }).click()
-  await page.getByRole('button', { name: 'Yes, submit' }).click()
-  await expect(page).toHaveURL(/\/watch\?v=/)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: /Submit & next/ }).click()
+  // One video in this category: "Category done", the camera off and the page scrolls again.
+  await expect(page.getByText(/You've recorded every sign in/)).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+  await page.getByRole('button', { name: 'Upload now' }).click()
+  await expect(page.getByText('✓ Recording submitted')).toBeVisible({ timeout: 30_000 })
+  await page.goto(`/watch?v=${video.id}`)
   await expect(page.getByRole('status', { name: /seconds until you can record again/ })).toBeVisible({ timeout: 30_000 })
 
   const admin = await apiSession(playwright)
@@ -97,7 +109,11 @@ test('FR13.4/A2: a phone camera that answers in landscape is cropped to 3:4, so 
   const size = await videoSize(await recordTake(page))
   expect(size.height, `recording ${size.width}×${size.height}`).toBeGreaterThan(size.width)
   expect(size.width / size.height).toBeCloseTo(3 / 4, 1)
-  // Stopping the take turned the camera itself off, not only the canvas.
+  // Phase 16 (B4, the owner's change): the camera stays on after the take, for the next sign.
+  expect(await cameraLog(page)).toEqual(['request user'])
+  // Leaving recording ("Category done" here) turns the camera itself off, not only the canvas.
+  await page.getByRole('button', { name: /Submit & next/ }).click()
+  await expect(page.getByText(/You've recorded every sign in/)).toBeVisible()
   expect(await cameraLog(page)).toEqual(['request user', 'stop user'])
 })
 
@@ -167,6 +183,11 @@ test('QA-20: the full-screen camera view has no serious accessibility problems',
   await expect(stopButton(page)).toBeVisible({ timeout: 15_000 })
   expect(await seriousProblems(page), 'camera view, recording').toEqual([])
   await stopButton(page).click()
+  // Phase 16 (B1): the review in the same view, and with the trim sheet open.
+  await expect(page.getByRole('button', { name: /Submit & next/ })).toBeVisible()
+  expect(await seriousProblems(page), 'camera view, review').toEqual([])
+  await page.getByRole('button', { name: 'Trim' }).click()
+  expect(await seriousProblems(page), 'camera view, trim').toEqual([])
 })
 
 test('A1/A2: ?camdebug=1 shows what the camera sends; the phone asks for the camera\'s own picture (no aspect ratio, resizeMode none)', async ({ page, request, playwright }, testInfo) => {

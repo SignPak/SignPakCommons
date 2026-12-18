@@ -6,6 +6,7 @@ import { Alert, Arrow, Button, ButtonLink, Eyebrow, PageState } from '../compone
 import { useLibrary } from '../context/LibraryContext'
 import { useRecordings } from '../context/RecordingContext'
 import { useUploadQueue } from '../context/UploadQueueContext'
+import { UNDO_MS } from '../context/UploadQueueProvider'
 import { paths, watchUrl } from '../routes/appRoutes'
 import { formatTime } from '../utils/format'
 import { formatMegabytes, LARGE_FILE_BYTES } from '../utils/limits'
@@ -20,7 +21,7 @@ export default function RecordingEditor() {
 }
 
 function EditScreen({ videoId }) {
-  const { publishedVideos } = useLibrary()
+  const { publishedVideos, nextSignAfter } = useLibrary()
   const uploads = useUploadQueue()
   const { recordings, removeRecording, updateEdit } = useRecordings()
   const navigate = useNavigate()
@@ -58,11 +59,12 @@ function EditScreen({ videoId }) {
       onEdit={(patch) => updateEdit(video.id, patch)}
       queueFull={uploads.isFull}
       onSubmit={({ selfRecorded } = {}) => {
-        // Hand the take to the background queue, then free the editor straight away.
-        const result = uploads.enqueue(video, recording.source === 'upload' ? { ...recording, selfRecorded } : recording)
+        // Hand the take to the background queue (held for Undo, Phase 16 B2), then open the next sign.
+        const result = uploads.enqueue(video, recording.source === 'upload' ? { ...recording, selfRecorded } : recording, { holdMs: UNDO_MS })
         if (!result.ok) throw new Error(result.reason)
         removeRecording(video.id)
-        navigate(watchUrl(video.id), { state: { justSubmitted: true } })
+        const next = nextSignAfter?.(video, [...(uploads.items ?? []).map((item) => item.videoId), video.id])
+        navigate(watchUrl(next?.id ?? video.id), { state: { advanced: true } })
       }}
     />
   )
@@ -72,6 +74,10 @@ function EditScreen({ videoId }) {
  * The editor for a camera recording or, since Phase 14, an uploaded video file. A file previews
  * muted (the server removes the sound), needs the self-recorded declaration before it can be
  * submitted, and when the browser cannot play it, goes up whole, untrimmed.
+ *
+ * Phase 16: takes are reviewed where they are recorded (TakeReview); this page stays as a deep
+ * link. The trim applies when a handle is let go (B2), and Submit queues the take with a few
+ * seconds to undo it, then opens the next sign.
  */
 function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
   const preview = useRef(null)
@@ -83,12 +89,11 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
   const previewFailed = isUpload && (!recording.previewable || playbackFailed || !Number.isFinite(total))
   const [selfRecorded, setSelfRecorded] = useState(false)
   const [trimRange, setTrimRange] = useState({ start, end })
-  const [trimApplied, setTrimApplied] = useState(true)
+  const latestRange = useRef(trimRange)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(start)
   // Recordings made on a phone are tall, webcam ones wide: the editor window takes the recording's own shape.
   const [aspect, setAspect] = useState(null)
-  const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -127,18 +132,18 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
   }
 
   const change = (patch) => {
-    setTrimRange((current) => ({ ...current, ...patch }))
-    setTrimApplied(false)
+    latestRange.current = { ...latestRange.current, ...patch }
+    setTrimRange(latestRange.current)
     if (preview.current) {
       preview.current.currentTime = patch.start ?? patch.end ?? trimRange.start
     }
   }
 
+  // B2: the trim applies when a handle is let go.
   const applyTrim = () => {
-    onEdit(trimRange)
-    setTrimApplied(true)
+    onEdit(latestRange.current)
     if (preview.current) {
-      preview.current.currentTime = trimRange.start
+      preview.current.currentTime = latestRange.current.start
     }
   }
 
@@ -155,10 +160,9 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
 
   // Why Submit is unavailable, said next to it (Phase 14, as the admin forms do since Phase 13).
   const submitReason = queueFull ? ''
-    : !trimApplied && !previewFailed ? 'Confirm the trim above before submitting.'
-      : isUpload && !selfRecorded ? 'Tick the box above to confirm this video shows you signing and that you recorded it yourself.'
-        : ''
-  const canSubmit = (trimApplied || previewFailed) && !queueFull && (!isUpload || selfRecorded)
+    : isUpload && !selfRecorded ? 'Tick the box above to confirm this video shows you signing and that you recorded it yourself.'
+      : ''
+  const canSubmit = !queueFull && (!isUpload || selfRecorded)
   const large = isUpload && recording.blob?.size >= LARGE_FILE_BYTES
 
   return (
@@ -228,7 +232,8 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
             src={recording.url} 
             mirrored={mirrored} 
             aspect={aspect}
-            onChange={change} 
+            onChange={change}
+            onCommit={applyTrim}
           />
           
           <div className="trim-times">
@@ -236,16 +241,6 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
             <span>Keeping {formatTime(trimRange.end - trimRange.start)}</span>
             <span>End {formatTime(trimRange.end)}</span>
           </div>
-
-          <Button 
-            variant="outline" 
-            block 
-            className="trim-confirm" 
-            onClick={applyTrim} 
-            disabled={trimApplied}
-          >
-            {trimApplied ? 'Trim confirmed' : 'Confirm trim'}
-          </Button>
           </>
           )}
 
@@ -276,34 +271,19 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
           )}
 
           {error && <Alert tone="error">{error}</Alert>}
-          {queueFull && !confirming && <Alert tone="info">Two recordings are already queued. You can submit this one as soon as an upload finishes.</Alert>}
+          {queueFull && <Alert tone="info">Two recordings are already queued. You can submit this one as soon as an upload finishes.</Alert>}
 
-          {confirming ? (
-            <div className="confirm">
-              <p>Submit this {noun}? It uploads in the background, so you can keep browsing and record the next video. Once submitted it can't be watched, edited or deleted, but you can record this video again after a 30-second cooldown once the upload is accepted.</p>
-              <div className="confirm-actions">
-                <Button onClick={submit} disabled={busy || !canSubmit}>
-                  {busy ? 'Queuing…' : 'Yes, submit'}
-                </Button>
-                <Button variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
-                  Keep editing
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <Button 
-                block 
-                className="editor-submit" 
-                onClick={() => setConfirming(true)} 
-                disabled={!canSubmit}
-                aria-describedby={submitReason ? 'editor-submit-reason' : undefined}
-              >
-                Submit {noun} <Arrow />
-              </Button>
-              {submitReason && <p id="editor-submit-reason" className="editor-reason">{submitReason}</p>}
-            </>
-          )}
+          {/* B2: no confirmation step; "Submitted — Undo" shows in the corner for a few seconds. */}
+          <Button
+            block
+            className="editor-submit"
+            onClick={submit}
+            disabled={!canSubmit || busy}
+            aria-describedby={submitReason ? 'editor-submit-reason' : undefined}
+          >
+            Submit {noun} <Arrow />
+          </Button>
+          {submitReason && <p id="editor-submit-reason" className="editor-reason">{submitReason}</p>}
 
           <Link to={watchUrl(video.id)} className="editor-back">Back to player</Link>
         </aside>

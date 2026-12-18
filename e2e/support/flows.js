@@ -82,6 +82,24 @@ export async function publishedVideo(playwright, label) {
   return { categoryId, video }
 }
 
+/** Phase 16 (B7): a published category of `count` signs, in order. */
+export async function publishedCategory(playwright, label, count) {
+  const admin = await apiSession(playwright)
+  const category = await admin.post('/api/v1/categories', { data: { label: `E2E ${label}`, tone: 'blue' } })
+  expect(category.status(), await category.text()).toBe(201)
+  const categoryId = (await category.json()).data.id
+  const videos = []
+  for (let index = 1; index <= count; index += 1) {
+    const made = await admin.post('/api/v1/videos', {
+      multipart: { title: `Sign ${index} ${label}`, categoryId, durationSec: '3', status: 'published', video: { name: 'video.webm', mimeType: 'video/webm', buffer: tinyWebm() } },
+    })
+    expect(made.status(), await made.text()).toBe(201)
+    videos.push((await made.json()).data)
+  }
+  await admin.dispose()
+  return { categoryId, videos }
+}
+
 /**
  * Logs in through the form. Waits for the login page itself first: pages load lazily, and React
  * keeps the previous page on screen until the next one has loaded (Phase 9).

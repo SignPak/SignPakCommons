@@ -178,4 +178,54 @@ describe('UploadQueueProvider', () => {
     expect(screen.getByLabelText('enqueue result').textContent).toMatch(/larger than the 300 MB limit/)
     expect(api.submissions.uploadFile).not.toHaveBeenCalled()
   })
+
+  describe('Phase 16 (B2): "Submitted — Undo"', () => {
+    function HoldHarness({ holdMs = 60_000 }) {
+      const queue = useUploadQueue()
+      const recording = { blob: new Blob(['video']), edit: { start: 0.5, end: 2, mirrored: true }, duration: 2 }
+      return (
+        <>
+          <button onClick={() => queue.enqueue({ id: 'video-1', title: 'First video' }, recording, { holdMs })}>Hold first</button>
+          <button onClick={() => queue.enqueue({ id: 'video-2', title: 'Second video' }, recording, { holdMs: 60_000 })}>Hold second</button>
+          <output aria-label="queued uploads">{queue.items.map(({ title, status }) => `${title}: ${status}`).join('; ')}</output>
+          <output aria-label="restored">{queue.restored ? `${queue.restored.videoId} ${queue.restored.recording.edit.start}-${queue.restored.recording.edit.end} mirrored:${queue.restored.recording.edit.mirrored}` : ''}</output>
+        </>
+      )
+    }
+
+    it('B2: a submitted take waits with Undo before it uploads, then uploads on its own', async () => {
+      api.submissions.upload.mockResolvedValue({ id: 'submission-1' })
+      render(<UploadQueueProvider><HoldHarness holdMs={150} /></UploadQueueProvider>)
+      fireEvent.click(screen.getByRole('button', { name: 'Hold first' }))
+      expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: held')
+      expect(screen.getByText('Submitted')).toBeTruthy()
+      expect(screen.getByText(/can't be watched, edited or deleted/)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+      expect(api.submissions.upload).not.toHaveBeenCalled()
+      await waitFor(() => expect(api.submissions.upload).toHaveBeenCalledOnce())
+      expect(api.submissions.upload.mock.calls[0][0]).toMatchObject({ videoId: 'video-1', trimStart: 0.5, trimEnd: 2, mirrored: true })
+    })
+
+    it('B2: Undo takes the take back, with its trim, and nothing is uploaded', async () => {
+      render(<UploadQueueProvider><HoldHarness /></UploadQueueProvider>)
+      fireEvent.click(screen.getByRole('button', { name: 'Hold first' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(screen.getByLabelText('queued uploads').textContent).toBe('')
+      expect(screen.getByLabelText('restored').textContent).toBe('video-1 0.5-2 mirrored:true')
+      await new Promise((resolve) => { setTimeout(resolve, 50) })
+      expect(api.submissions.upload).not.toHaveBeenCalled()
+    })
+
+    it('B2: submitting the next take uploads the held one at once, and closing the toast does too', async () => {
+      api.submissions.upload.mockReturnValue(new Promise(() => {}))
+      render(<UploadQueueProvider><HoldHarness /></UploadQueueProvider>)
+      fireEvent.click(screen.getByRole('button', { name: 'Hold first' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Hold second' }))
+      await waitFor(() => expect(api.submissions.upload).toHaveBeenCalledOnce())
+      expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: uploading; Second video: held')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Upload now' }))
+      expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: uploading; Second video: waiting')
+    })
+  })
 })

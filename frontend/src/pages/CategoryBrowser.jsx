@@ -15,15 +15,17 @@ const SORTS = {
 export default function CategoryBrowser() {
   const { categoryId: rawCategoryId } = useParams()
   const categoryId = safeRouteId(rawCategoryId)
-  const { categories, videosIn, hasSubmission, submissionCount } = useLibrary()
+  const { categories, videosIn, hasSubmission, submissionCount, firstSignIn } = useLibrary()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('path')
 
   const category = categories.find((item) => item.id === categoryId)
   const all = useMemo(() => (category ? videosIn(category.id) : []), [category, videosIn])
+  // C9.7: signs already recorded move to the end, whichever order is chosen.
   const videos = all
     .filter((item) => item.title.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort(SORTS[sort].compare)
+    .sort((a, b) => Number(hasSubmission(a.id)) - Number(hasSubmission(b.id)) || SORTS[sort].compare(a, b))
+  const firstSign = category ? firstSignIn(category.id) : null
 
   if (!category) {
     return (
@@ -50,7 +52,15 @@ export default function CategoryBrowser() {
           <Eyebrow>Category · {all.length} {all.length === 1 ? 'video' : 'videos'}</Eyebrow>
           <h1 className="display display-xl">{category.label}<br /><em>starts here.</em></h1>
         </div>
-        <p className="category-copy">{category.copy}</p>
+        <div className="category-side">
+          <p className="category-copy">{category.copy}</p>
+          {/* B5: the first sign not yet recorded, opened ready to record. */}
+          {firstSign && (
+            <ButtonLink to={watchUrl(firstSign.id)} state={{ ready: true }} className="category-start" aria-label={`Start recording: ${firstSign.title}`}>
+              <span className="rec-dot" aria-hidden="true">●</span> Start recording
+            </ButtonLink>
+          )}
+        </div>
       </section>
 
       <section className="shell category-body">

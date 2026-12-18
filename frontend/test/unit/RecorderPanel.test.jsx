@@ -96,7 +96,8 @@ describe('RecorderPanel', () => {
     expect(screen.getByText(/10:00 max/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /stop recording/i }))
     expect(defaultRecorder.stop).toHaveBeenCalledOnce()
-    expect(screen.getByRole('button', { name: /save and edit video/i }).disabled).toBe(true)
+    // Phase 16 (B1): nothing to submit until the take is stopped.
+    expect(screen.queryByRole('button', { name: /submit & next/i })).toBeNull()
   })
 
   it('shows a notice when the recorder automatically stops at a limit', () => {
@@ -105,19 +106,21 @@ describe('RecorderPanel', () => {
     expect(screen.getByText('Recording stopped at the 10-minute limit.')).toBeTruthy()
   })
 
-  it('lets the user review, delete, or save a finished take', () => {
-    const recording = { url: 'blob:recording-1' }
-    const onSaveAndEdit = vi.fn()
-    renderPanel({ recording }, { onSaveAndEdit })
+  // Phase 16 (B1, the owner's change): reviewed in place; Retake replaces Delete, Submit & next replaces Save and edit.
+  it('B1: lets the user review a finished take in place, retake it, or submit it and move on', async () => {
+    const recording = { url: 'blob:recording-1', duration: 4, edit: { start: 0, end: 4, mirrored: false } }
+    const onSubmit = vi.fn()
+    renderPanel({ recording }, { onSubmit })
 
     expect(screen.getByLabelText('Your recording')).toBeTruthy()
     expect(screen.getByText('Recording ready')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete recording' }))
-    expect(defaultRecorder.discard).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: /submit & next/i }))
+    expect(onSubmit).toHaveBeenCalledOnce()
 
-    fireEvent.click(screen.getByRole('button', { name: /save and edit video/i }))
-    expect(onSaveAndEdit).toHaveBeenCalledOnce()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retake' })) })
+    expect(defaultRecorder.discard).toHaveBeenCalledOnce()
+    expect(defaultRecorder.prepare).toHaveBeenCalledOnce()
   })
 
   it('displays camera errors and disables start while a request is pending', () => {

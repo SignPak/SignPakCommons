@@ -92,9 +92,14 @@ describe('phone camera', () => {
     await act(async () => { await result.current.start() })
     expect(result.current.status).toBe('recording')
     act(() => result.current.stop())
+    expect(result.current.recording?.blob).toBeTruthy()
+    // Phase 16 (B4, the owner's change): the camera stays on after a take, for the next sign;
+    // closing the camera stops the crop and the camera itself.
+    expect(stopCrop).not.toHaveBeenCalled()
+    expect(result.current.stream).toBe(cropped)
+    act(() => result.current.closeCamera())
     expect(stopCrop).toHaveBeenCalled()
     expect(wide.track.stop).toHaveBeenCalled()
-    expect(result.current.recording?.blob).toBeTruthy()
   })
 
   it('FR13.4: switching camera stops the old camera before asking for the other one, and the choice lasts the session', async () => {

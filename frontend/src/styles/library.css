@@ -15,6 +15,13 @@
   .continue-progress { @apply mt-7 grid w-72 max-w-full gap-2.5 text-sm; color: rgb(255 255 255 / 0.85); }
   .continue-progress .progress { background-color: rgb(255 255 255 / 0.2); }
   .continue-play { @apply grid h-20 w-20 shrink-0 place-items-center rounded-full bg-turquoise text-2xl text-deep shadow-lift transition-transform hover:scale-105; }
+  /* Phase 16 (B5): one large button straight to the recorder. */
+  .continue { @apply flex-col items-stretch sm:flex-row sm:items-center; }
+  .continue-start { @apply min-h-14 shrink-0 justify-center px-8 text-base; background: var(--color-turquoise); color: var(--color-deep); }
+  .continue-start:hover:not(:disabled) { background: #fff; }
+  .continue-start .rec-dot, .category-start .rec-dot { @apply mr-0; }
+  .category-side { @apply grid max-w-sm gap-5; }
+  .category-start { @apply min-h-14 justify-center px-8 text-base; }
   .home-library { @apply pt-20 sm:pt-24; }
 
   .category-grid { @apply grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4; }

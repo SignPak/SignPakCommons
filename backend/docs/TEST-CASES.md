@@ -568,7 +568,7 @@ a new route cannot be added without an access decision.
 | FU-08 | `RecorderPanel.test.jsx` | does not start a countdown when camera preparation fails | FR13.4 | — | unit |
 | FU-09 | `RecorderPanel.test.jsx` | shows a live recording status and lets the user stop recording | FR13.4 | — | unit |
 | FU-10 | `RecorderPanel.test.jsx` | shows a notice when the recorder automatically stops at a limit | FR13.4, FR13.7 | — | unit |
-| FU-11 | `RecorderPanel.test.jsx` | lets the user review, delete, or save a finished take | FR13.5 | — | unit |
+| FU-11 | `RecorderPanel.test.jsx` | B1: lets the user review a finished take in place, retake it, or submit it and move on | FR13.5 | — | unit |
 | FU-12 | `RecorderPanel.test.jsx` | displays camera errors and disables start while a request is pending | FR13.4 | — | unit |
 | FU-13 | `UploadQueueProvider.test.jsx` | refuses oversized recordings before uploading | FR13.7 | — | unit |
 | FU-14 | `UploadQueueProvider.test.jsx` | refuses recordings longer than ten minutes before uploading | FR13.7 | — | unit |
@@ -666,7 +666,7 @@ a new route cannot be added without an access decision.
 | FU-106 | `AdminUploadUx.test.jsx` | FR13.11: a demo processing failure shows the error in the form and keeps the chosen file | FR13.11 | — (Phase 13) | unit |
 | FU-107 | `FileUpload.test.jsx` | FR13.8: next to recording there is “Upload a video file”, which opens a picker for MP4, MOV and WebM | FR13.8 | — (Phase 14) | unit |
 | FU-108 | `FileUpload.test.jsx` | FR13.8: the upload entry is not offered without allowFileUpload (admins), and is disabled while recording | FR13.8 | — (Phase 14) | unit |
-| FU-109 | `FileUpload.test.jsx` | FR13.8: a good file is read, kept for the editor and opens it | FR13.8 | — (Phase 14) | unit |
+| FU-109 | `FileUpload.test.jsx` | FR13.8/B6: a good file is read and kept, and reviewed in place without opening the editor page | FR13.8 | — (Phase 14) | unit |
 | FU-110 | `FileUpload.test.jsx` | FR13.7: a file of the wrong type, over the size limit or longer than 10 minutes is refused with a clear message | FR13.7 | — (Phase 14) | unit |
 | FU-111 | `FileUpload.test.jsx` | FR13.7: the browser checks accept .mov files with an unusual type, and refuse empty files | FR13.7 | — (Phase 14) | unit |
 | FU-112 | `FileUpload.test.jsx` | FR13.8: the same editor (trim, mirror) opens for a file; the preview is muted and says sound is removed | FR13.8 | — (Phase 14) | unit |
@@ -708,7 +708,7 @@ a new route cannot be added without an access decision.
 | FU-148 | `PhoneRecorder.test.jsx` | FR13.4: Switch camera is hidden with one camera, and with two it switches before recording and between takes | FR13.4 | — (Phase 15) | unit |
 | FU-149 | `PhoneRecorder.test.jsx` | FR13.4: the front camera preview is mirrored and the back camera preview is not | FR13.4 | — (Phase 15) | unit |
 | FU-150 | `PhoneRecorder.test.jsx` | FR13.4: the example video in the corner can be hidden and shown again | FR13.4 | — (Phase 15) | unit |
-| FU-151 | `PhoneRecorder.test.jsx` | FR13.4: the screen is kept awake while recording on a phone | FR13.4 | — (Phase 15) | unit |
+| FU-151 | `PhoneRecorder.test.jsx` | FR13.4/B4: the screen is kept awake while the camera view is open, recording or not | FR13.4 | — (Phase 15) | unit |
 | FU-152 | `PhoneRecorder.test.jsx` | FR13.4: closing the camera releases it and leaves the full-screen view | FR13.4 | — (Phase 15) | unit |
 | FU-153 | `PhoneRecorder.test.jsx` | FR13.4: a desktop keeps the old flow: no full-screen view, no Switch camera and no upright message | FR13.4 | — (Phase 15) | unit |
 | FU-154 | `FileUpload.test.jsx` | QA-20: the sound note is below the black preview, not on it, and is not shown when there is no preview | QA-20 | — (Phase 15) | unit |
@@ -721,6 +721,31 @@ a new route cannot be added without an access decision.
 | FU-161 | `camera.test.js` | A2: only a picture that is landscape while the phone is upright is cropped | FR13.4 | — (Phase 16) | unit |
 | FU-162 | `camera.test.js` | A2: a zoomed-in camera is set to its minimum zoom; one at its minimum, or without zoom, is left alone | FR13.4 | — (Phase 16) | unit |
 | FU-163 | `phoneCamera.test.jsx` | A2: a zoomed camera is set to its widest before it is used, and a sideways phone is not cropped | FR13.4 | — (Phase 16) | unit |
+| FU-164 | `PhoneRecorder.test.jsx` | B1: on a phone the take is reviewed inside the full-screen view, with Submit & next under the thumb | FR13.4, FR13.6 | — (Phase 16) | unit |
+| FU-165 | `PhoneRecorder.test.jsx` | B3: the next sign opens with the full-screen view still open and Record ready | FR13.4 | — (Phase 16) | unit |
+| FU-166 | `PhoneRecorder.test.jsx` | B5: opened from "Start recording", a phone opens the camera view by itself | FR13.4 | — (Phase 16) | unit |
+| FU-167 | `PhoneRecorder.test.jsx` | B5: opened from "Start recording", a desktop shows the recorder with Start recording focused | FR13.4 | — (Phase 16) | unit |
+| FU-168 | `PhoneRecorder.test.jsx` | C9.1: on a phone, under the example: Start recording and Upload a video file, without the old heading and paragraph | FR13.4 | — (Phase 16) | unit |
+| FU-169 | `SubmitFlow.test.jsx` | B1-B3: Submit & next holds the take for Undo and opens the next unrecorded sign, with the camera still on | FR13.6 | — (Phase 16) | unit |
+| FU-170 | `SubmitFlow.test.jsx` | B2: Undo brings the take back to its sign for review | FR13.6 | — (Phase 16) | unit |
+| FU-171 | `SubmitFlow.test.jsx` | B3: after the last sign of a category, "Category done" offers the next category, opened ready to record, or the library | FR13.6 | — (Phase 16) | unit |
+| FU-172 | `SubmitFlow.test.jsx` | B4: leaving the player page turns the camera off | FR13.4 | — (Phase 16) | unit |
+| FU-173 | `SubmitFlow.test.jsx` | B4: a tab hidden for over a minute turns the camera off; back sooner, it stays on | FR13.4 | — (Phase 16) | unit |
+| FU-174 | `TakeReview.test.jsx` | B1: Submit & next, Retake and Trim; Submit & next and Retake do what they say | FR13.6 | — (Phase 16) | unit |
+| FU-175 | `TakeReview.test.jsx` | B2: the trim applies when a handle is let go, not while it moves; while it moves the take shows that moment | FR13.6 | — (Phase 16) | unit |
+| FU-176 | `TakeReview.test.jsx` | C9.10: Mirror is a small toggle inside the trim area; on a phone the trim is a sheet with Done | FR13.6 | — (Phase 16) | unit |
+| FU-177 | `TakeReview.test.jsx` | B6: a file waits for "I recorded it myself", says why, and the tick is reported to be kept for the session | FR13.8 | — (Phase 16) | unit |
+| FU-178 | `TakeReview.test.jsx` | C9.6: "How submitting works" shows once per account; after Got it it stays away for that account only | FR13.6 | — (Phase 16) | unit |
+| FU-179 | `TakeReview.test.jsx` | B1: a take that cannot be queued says why and stays | FR13.6 | — (Phase 16) | unit |
+| FU-180 | `TakeReview.test.jsx` | B1: with two uploads queued, Submit & next waits and says so | FR13.6 | — (Phase 16) | unit |
+| FU-181 | `UploadQueueProvider.test.jsx` | B2: a submitted take waits with Undo before it uploads, then uploads on its own | FR13.6 | — (Phase 16) | unit |
+| FU-182 | `UploadQueueProvider.test.jsx` | B2: Undo takes the take back, with its trim, and nothing is uploaded | FR13.6 | — (Phase 16) | unit |
+| FU-183 | `UploadQueueProvider.test.jsx` | B2: submitting the next take uploads the held one at once, and closing the toast does too | FR13.6 | — (Phase 16) | unit |
+| FU-184 | `signOrder.test.js` | C9.7: unrecorded signs come first, recorded ones last, each group in category order | FR13.5 | — (Phase 16) | unit |
+| FU-185 | `signOrder.test.js` | B3: the next sign is the next unrecorded one after this one, then from the start of the category | FR13.5 | — (Phase 16) | unit |
+| FU-186 | `signOrder.test.js` | B3: with everything recorded it is simply the next sign, and after the last one there is none (Category done) | FR13.5 | — (Phase 16) | unit |
+| FU-187 | `signOrder.test.js` | B5: Start recording opens the first unrecorded sign of a category, or its first sign when all are recorded | FR13.5 | — (Phase 16) | unit |
+| FU-188 | `signOrder.test.js` | C9.7: categories with something left to record come first | FR13.5 | — (Phase 16) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -862,6 +887,9 @@ API with an in-memory database.
 | E-43 | `phone-layout.spec.js` | QA-20: every contributor page has no serious accessibility problems at 360×800 and 412×915 | QA-20 | — (Phase 15) | E2E |
 | E-44 | `phone-layout.spec.js` | FR13.4: the pages still fit a phone when the site fonts have not loaded and a wide fallback font is drawn | FR13.4 | — (Phase 15) | E2E |
 | E-45 | `phone-recording.spec.js` | A1/A2: ?camdebug=1 shows what the camera sends; the phone asks for the camera's own picture (no aspect ratio, resizeMode none) | FR13.4 | — (Phase 16) | E2E |
+| E-46 | `record-three.spec.js` | B7: three signs in a row on a desktop: 3 clicks each, no scrolling, no editor page | FR13.4, FR13.6 | — (Phase 16) | E2E |
+| E-47 | `phone-record-three.spec.js` | B7: three signs in a row on a phone at 360×800 and 412×915: 3 taps each, no scrolling, no editor page, one camera request | FR13.4, FR13.6 | — (Phase 16) | E2E |
+| E-48 | `phone-upload-three.spec.js` | B6/B7: three video files in a row on a phone: the declaration is ticked once, no scrolling, no editor page | FR13.8 | — (Phase 16) | E2E |
 
 ## 7. Gaps to close in later phases
 

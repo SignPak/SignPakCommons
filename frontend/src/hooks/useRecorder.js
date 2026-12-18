@@ -13,10 +13,15 @@ function describeError(error) {
   return 'We could not start the camera. Check your browser permissions and try again.'
 }
 
-/** Camera + MediaRecorder for one video. The finished take is stored in RecordingContext. */
+/**
+ * Camera + MediaRecorder for one video. The finished take is stored in RecordingContext.
+ * Phase 16 (B4): stopping a take, or leaving this sign for the next, leaves the camera on, so the
+ * next sign starts at once; RecordingProvider and the player page decide when it is turned off.
+ */
 export function useRecorder(videoId) {
   const {
     recordings, saveRecording, saveUpload, removeRecording, cameraStream, requestCamera, releaseCamera, cameraFacing, setCameraFacing, cameraCount, cameraInfo,
+    cameraViewOpen, setCameraViewOpen, updateEdit, selfRecorded, setSelfRecorded,
   } = useRecordings()
   const [status, setStatus] = useState('idle') // idle | requesting | recording
   const [error, setError] = useState('')
@@ -85,8 +90,6 @@ export function useRecorder(videoId) {
             mimeType: type,
           })
         }
-        releaseCamera(media)
-        preparedStream.current = null
         recorder.current = null
         setStatus('idle')
       }
@@ -158,19 +161,21 @@ export function useRecorder(videoId) {
     removeRecording(videoId)
   }, [removeRecording, videoId])
 
-  // Leave no active recording or camera stream behind when navigating away.
+  // Leave no active recording behind when navigating away. The camera stays on for the next sign
+  // (B4); the player page turns it off when it is left.
   useEffect(() => () => {
     cancelled.current = true
     if (recorder.current?.state === 'recording') recorder.current.stop()
     clearInterval(timer.current)
-    releaseCamera(preparedStream.current)
     preparedStream.current = null
-  }, [releaseCamera])
+  }, [])
 
   // saveUpload: Phase 14, a chosen video file in place of a recording (RecordingProvider).
   // facingMode, cameraCount, switchCamera, closeCamera: Phase 15, recording on a phone.
   return {
     recording: recordings[videoId] || null, status, error, notice, elapsed, stream: cameraStream, prepare, start, stop, discard, saveUpload,
-    facingMode: cameraFacing, cameraCount, switchCamera, closeCamera, cameraInfo,
+    facingMode: cameraFacing, cameraCount, switchCamera, closeCamera, cameraInfo, cameraViewOpen, setCameraViewOpen,
+    // Phase 16: the review edits the take in place (B1) and keeps the file declaration (B6).
+    updateEdit, selfRecorded, setSelfRecorded,
   }
 }

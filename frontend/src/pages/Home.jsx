@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Eyebrow, ProgressBar, SectionHeading } from '../components/ui'
+import { ButtonLink, Eyebrow, ProgressBar, SectionHeading } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useLibrary } from '../context/LibraryContext'
 import { categoryUrl, watchUrl } from '../routes/appRoutes'
@@ -7,11 +7,12 @@ import { greeting } from '../utils/format'
 
 export default function Home() {
   const { user } = useAuth()
-  const { categories, videosIn, hasSubmission, nextUp, orderedPublished, contributedCount } = useLibrary()
+  const { categories, videosIn, hasSubmission, nextUp, orderedPublished, contributedCount, categoriesInOrder } = useLibrary()
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const percent = orderedPublished.length ? (contributedCount / orderedPublished.length) * 100 : 0
   const nextCategory = nextUp && categories.find((item) => item.id === nextUp.categoryId)
-  const visibleCategories = categories.filter((item) => videosIn(item.id).length)
+  // C9.7: categories with signs left to record come first.
+  const visibleCategories = categoriesInOrder()
 
   return (
     <main className="page">
@@ -37,9 +38,10 @@ export default function Home() {
                 <span>{contributedCount} of {orderedPublished.length} videos have a recording from you</span>
               </div>
             </div>
-            <Link to={watchUrl(nextUp.id)} className="continue-play" aria-label={`Open video: ${nextUp.title}`}>
-              ▶
-            </Link>
+            {/* B5: straight to the recorder, ready to record (on a phone, the camera view is open). */}
+            <ButtonLink to={watchUrl(nextUp.id)} state={{ ready: true }} className="continue-start" aria-label={`Start recording: ${nextUp.title}`}>
+              <span className="rec-dot" aria-hidden="true">●</span> Start recording
+            </ButtonLink>
           </>
         ) : (
           <div>
