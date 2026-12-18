@@ -39,7 +39,7 @@
   .filters { @apply flex flex-wrap justify-end gap-3 text-sm; }
   .filters select { @apply w-auto py-2.5 pr-8 text-sm; }
   @media (pointer: coarse) {
-    .filters select { @apply min-h-11; }
+    .filters select { @apply min-h-11 text-base; } /* C6: 16 px, so iOS does not zoom in */
   }
   .search { @apply mb-10 block max-w-md font-ui text-sm font-bold text-heading; }
   .search input { @apply mt-2 font-sans font-normal; }

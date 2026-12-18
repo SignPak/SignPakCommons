@@ -4,7 +4,7 @@
   /* Phase 15 (viewport-fit=cover): keep content clear of a phone's notch and rounded corners when sideways. 0 elsewhere. */
   .app { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
   .shell { @apply mx-auto w-[calc(100%-2.5rem)] max-w-[1200px] lg:w-[calc(100%-4rem)]; }
-  .page { @apply pb-24; }
+  .page { @apply pb-24; padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); } /* C7: clear of the home bar */
   .boot { @apply grid min-h-screen place-items-center bg-page text-base text-muted; }
   .hide-on-mobile { @apply hidden sm:inline-flex; }
   .breadcrumb { @apply flex items-center gap-2.5 pt-8 text-sm text-muted; }
@@ -68,7 +68,7 @@
   .footer-title { @apply mb-5 font-ui text-[0.8125rem] font-bold uppercase tracking-[.14em] text-turquoise; }
   .footer-links { @apply grid gap-3 text-base; color: rgb(255 255 255 / 0.85); }
   .footer-links a { @apply w-fit underline-offset-4 hover:text-turquoise hover:underline; }
-  .site-footer-base { @apply flex flex-col justify-between gap-3 border-t py-6 text-sm sm:flex-row; border-color: rgb(255 255 255 / 0.16); color: rgb(255 255 255 / 0.7); }
+  .site-footer-base { @apply flex flex-col justify-between gap-3 border-t py-6 text-sm sm:flex-row; border-color: rgb(255 255 255 / 0.16); color: rgb(255 255 255 / 0.7); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); } /* C7: clear of the home bar */
   .site-footer :focus-visible { outline-color: var(--color-turquoise); }
 }
 
@@ -76,4 +76,20 @@
 @layer components {
   .hero-inner > *, .landing-about > *, .contact > *, .demo-grid > *, .auth > *, .profile-grid > *, .player-grid > *,
   .editor-grid > *, .admin-split > *, .upload > *, .video-row-edit > *, .category-edit > * { min-width: 0; }
+
+  /*
+   * Phase 16 (C6): on a phone, everything that can be tapped is at least 44×44 px: the logo, Back,
+   * the breadcrumb, menu and footer links, FAQ questions; links inside a sentence get a taller tap
+   * area that does not move the text. No text is under 14 px, and the sort menu is 16 px, so iOS
+   * does not zoom into it.
+   */
+  @media (max-width: 767px) {
+    .brand { @apply min-h-11; }
+    .auth-back, .player-top > a, .breadcrumb a { @apply inline-flex min-h-11 min-w-11 items-center; }
+    .footer-links { @apply gap-0; }
+    .footer-links a { @apply inline-flex min-h-11 min-w-11 items-center; }
+    .faq-item summary { @apply min-h-11; }
+    :where(main, footer) :where(p, li, dd) > a:not(.btn) { padding-block: 0.8125rem; }
+    .eyebrow, .footer-title { font-size: 0.875rem; }
+  }
 }

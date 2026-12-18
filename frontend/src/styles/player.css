@@ -116,7 +116,7 @@
   .phone-camera-bar .take-submit { @apply min-h-14 text-base; background: var(--color-turquoise); color: var(--color-deep, #04222b); }
   .phone-camera-bar .take-note, .phone-camera-bar .take-reason { color: rgb(255 255 255 / 0.85); }
   .phone-camera-bar .take-declaration { color: #fff; border-color: rgb(255 255 255 / 0.5); background: rgb(0 0 0 / 0.45); }
-  .phone-camera-bar .submit-note { background: rgb(0 0 0 / 0.7); color: #fff; }
+  .phone-camera-bar .submit-note { background: rgb(18 40 28 / 0.92); border: 1px solid rgb(255 255 255 / 0.22); color: #fff; }
   .phone-camera-bar .submit-note-close { color: var(--color-turquoise); }
   .phone-camera-bar .alert { @apply w-full; }
   /* C9.4: on a phone the trim is a sheet over the bottom of the take, which stays visible above it and shows each moment as a handle moves. */
@@ -130,12 +130,14 @@
   .player-grid:has(.recorder.is-example-hidden) .base-player { visibility: hidden; }
   /* While the trim sheet is open the example steps aside, so the take shows whole. */
   .player-grid:has(.take-trim.is-sheet) .base-player { visibility: hidden; }
+  .recorder:has(.take-trim.is-sheet) .submit-note { display: none; } /* the sheet has the bottom of the screen to itself */
 
   /* Phase 16 (C9.1): a compact title, a small Skip, and on a phone the recorder right under the example. */
   .player-title { @apply mt-1; }
-  .player-skip { @apply inline-flex min-h-11 min-w-11 items-center justify-center self-start rounded-full px-3 font-ui text-sm font-bold text-muted underline-offset-4 hover:text-accent-ink hover:underline sm:self-end; }
+  .player-skip { @apply inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-start whitespace-nowrap rounded-full px-3 font-ui text-sm font-bold text-muted underline-offset-4 hover:text-accent-ink hover:underline sm:self-end; }
   @media (max-width: 767px) {
-    .player-top { @apply py-3; }
+    .player-top { @apply py-0; }
+    .recorder-status { @apply text-sm; } /* C6: 14 px on a phone */ /* C6: its Back link is 44 px tall itself (layout.css). */
     .player-grid { @apply gap-3; }
     .player-grid .base-player .video-frame { --video-max-h: 42svh; }
     .player-meta { @apply flex-row items-center gap-3 py-3; }

@@ -116,3 +116,40 @@ export async function layoutProblems(page) {
     return [...new Set(problems)]
   })
 }
+
+/**
+ * Phase 16 (C6), on a phone: every link that stands on its own (the logo, Back, menu and footer
+ * links, "How it works"), every inline link (the FAQ's), and every checkbox or radio label is at
+ * least 44×44 px to tap; no text is under 14 px; and fields are at least 16 px, so iOS does not
+ * zoom into them.
+ */
+export async function tapAndTextProblems(page) {
+  await expect(page.locator('main').first()).toBeVisible()
+  await expect(page.locator('.boot')).toHaveCount(0)
+  return page.evaluate(() => {
+    const problems = []
+    const visible = (element) => {
+      const style = getComputedStyle(element)
+      const box = element.getBoundingClientRect()
+      return style.visibility !== 'hidden' && style.display !== 'none' && box.width > 0 && box.height > 0 && !element.closest('.sr-only, [aria-hidden="true"]')
+    }
+    const label = (element) => `${element.tagName.toLowerCase()}${element.className && typeof element.className === 'string' ? `.${element.className.trim().split(/\s+/).join('.')}` : ''} "${(element.getAttribute('aria-label') || element.textContent || '').trim().slice(0, 40)}"`
+    const targets = 'a[href], label:has(input[type="checkbox"]), label:has(input[type="radio"]), summary'
+    for (const element of document.querySelectorAll(targets)) {
+      if (!visible(element)) continue
+      const boxes = [...element.getClientRects()]
+      const height = Math.max(...boxes.map((box) => box.height))
+      const width = boxes.reduce((sum, box) => sum + box.width, 0)
+      if (height < 43.5 || width < 43.5) problems.push(`tap target ${Math.round(width)}×${Math.round(height)}px: ${label(element)}`)
+    }
+    for (const element of document.querySelectorAll('main *, header *, footer *')) {
+      if (!visible(element)) continue
+      const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+      if (text && parseFloat(getComputedStyle(element).fontSize) < 13.9) problems.push(`text ${getComputedStyle(element).fontSize}: ${label(element)}`)
+    }
+    for (const element of document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]), select, textarea')) {
+      if (visible(element) && parseFloat(getComputedStyle(element).fontSize) < 16) problems.push(`field text ${getComputedStyle(element).fontSize}: ${label(element)}`)
+    }
+    return [...new Set(problems)]
+  })
+}

@@ -9,6 +9,7 @@ import { Arrow, Avatar, Brand, ButtonLink } from './ui'
 const publicLinks = [
   ['How it works', paths.demo],
   ['About', paths.about],
+  ['Policy', paths.policy],
   ['Contact', paths.contact]
 ]
 

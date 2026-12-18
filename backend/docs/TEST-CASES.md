@@ -746,6 +746,14 @@ a new route cannot be added without an access decision.
 | FU-186 | `signOrder.test.js` | B3: with everything recorded it is simply the next sign, and after the last one there is none (Category done) | FR13.5 | — (Phase 16) | unit |
 | FU-187 | `signOrder.test.js` | B5: Start recording opens the first unrecorded sign of a category, or its first sign when all are recorded | FR13.5 | — (Phase 16) | unit |
 | FU-188 | `signOrder.test.js` | C9.7: categories with something left to record come first | FR13.5 | — (Phase 16) | unit |
+| FU-189 | `PublicPages.test.jsx` | C1: keeps the hero, a 3-step How it works, the live counts and one call to action | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-190 | `PublicPages.test.jsx` | C2: the perks and unbuilt-feature cards are gone from the landing page and the FAQ | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-191 | `PublicPages.test.jsx` | C1: the old landing anchor /#contact opens the page /contact | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-192 | `PublicPages.test.jsx` | C1: About, Policy and Contact are real pages, linked from the header and the footer | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-193 | `PublicPages.test.jsx` | C1: the policy page lists the data and privacy guidelines and points to the contact form | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-194 | `PublicPages.test.jsx` | C5: the contact page copy does not talk about deletion; that wording belongs to the deletion topic | FR13.13 | — (Phase 16) | unit |
+| FU-195 | `PublicPages.test.jsx` | C5: on a phone the deletion explanation waits behind "What happens next?" | FR13.13, FR13.4 | — (Phase 16) | unit |
+| FU-196 | `PublicPages.test.jsx` | C5: on a desktop the deletion explanation is shown as it is | FR13.13 | — (Phase 16) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -757,7 +765,7 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-02 | `Login.test.jsx` | shows the server message when the credentials are refused | FR13.1 | — | integration |
 | FI-03 | `Login.test.jsx` | puts field errors from a 422 next to their input | FR13.1 | — | integration |
 | FI-04 | `Login.test.jsx` | never reaches the network when the form itself is invalid | FR13.1 | — | integration |
-| FI-05 | `Contact.test.jsx` | C2: a signed-in contributor who opens the landing page directly gets the signed-in form | FR13.13, UI 3.1.1.3 | C2 | integration |
+| FI-05 | `Contact.test.jsx` | C2: a signed-in contributor who opens the contact page directly gets the signed-in form | FR13.13, UI 3.1.1.3 | C2 | integration |
 | FI-06 | `Contact.test.jsx` | C2: a signed-in contributor sends a general message and sees the confirmation | FR13.13 | C2 | integration |
 | FI-07 | `Contact.test.jsx` | C2: a signed-out deletion request goes to the verify page with the message id | FR13.13 | C2 | integration |
 | FI-08 | `Contact.test.jsx` | C2: a signed-in deletion request needs no code and shows the confirmation | FR13.13 | C2 | integration |
@@ -890,6 +898,11 @@ API with an in-memory database.
 | E-46 | `record-three.spec.js` | B7: three signs in a row on a desktop: 3 clicks each, no scrolling, no editor page | FR13.4, FR13.6 | — (Phase 16) | E2E |
 | E-47 | `phone-record-three.spec.js` | B7: three signs in a row on a phone at 360×800 and 412×915: 3 taps each, no scrolling, no editor page, one camera request | FR13.4, FR13.6 | — (Phase 16) | E2E |
 | E-48 | `phone-upload-three.spec.js` | B6/B7: three video files in a row on a phone: the declaration is ticked once, no scrolling, no editor page | FR13.8 | — (Phase 16) | E2E |
+| E-49 | `landing-layout.spec.js` | C1: the landing page is under 3 screens tall at 360×800 and under 2 at 1440×900 | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-50 | `landing-layout.spec.js` | C3: the cyan circle sits behind the hero photo, not on it | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-51 | `landing-layout.spec.js` | C4: "Contribute for a purpose." keeps "for a" together and "purpose." on its own last line at 1280, 1440 and 1920 wide | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-52 | `phone-layout.spec.js` | C6: on a phone every link, checkbox label and menu is 44 px to tap, no text is under 14 px, and fields are 16 px | FR13.4, QA-20 | — (Phase 16) | E2E |
+| E-53 | `phone-layout.spec.js` | C7: every admin page fits 360×800 and 412×915: tables scroll inside their own box, the page never scrolls sideways | FR13.4 | — (Phase 16) | E2E |
 
 ## 7. Gaps to close in later phases
 

@@ -7,22 +7,28 @@
       radial-gradient(55% 70% at 88% 12%, rgb(64 224 208 / 0.30), transparent 62%),
       radial-gradient(45% 60% at 4% 105%, rgb(0 150 255 / 0.26), transparent 66%);
   }
-  .hero-inner { @apply grid grid-cols-1 items-center gap-12 py-14 lg:min-h-[660px] lg:grid-cols-[1.05fr_.95fr] lg:py-20; }
+  /* Phase 16 (C1): a shorter hero, so the whole landing page is under 3 phone screens and 2 desktop ones. */
+  .hero-inner { @apply grid grid-cols-1 items-center gap-8 py-8 lg:min-h-[560px] lg:gap-10 lg:grid-cols-[1.05fr_.95fr] lg:py-14; }
+  /* C4: on a wide screen "Contribute for a" fits the hero column on one line. */
+  .hero .display-xl { @apply lg:text-[5rem]; }
+  .hero .nowrap { white-space: nowrap; }
   .hero-copy { @apply mt-6 max-w-md text-lg leading-relaxed; color: rgb(255 255 255 / 0.84); }
-  .hero-actions { @apply mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center; }
+  .hero-actions { @apply mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center; }
   .hero-proof { @apply mt-7 text-sm; color: rgb(255 255 255 / 0.72); }
-  .hero-art { @apply relative h-[400px] sm:h-[520px]; }
+  .hero-art { @apply relative h-[240px] sm:h-[360px] lg:h-[440px]; }
   .hero-photo {
-    @apply absolute inset-0 rounded-[2rem] bg-turquoise bg-cover bg-center;
+    @apply absolute inset-0 z-[1] rounded-[2rem] bg-turquoise bg-cover bg-center;
     background-image: url('/NUST_H-12.jpg');
     background-blend-mode: multiply;
     box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
   }
-  .hero-art::before { content: ''; @apply absolute -right-4 -top-4 z-10 h-24 w-24 rounded-full bg-cyan; box-shadow: 0 0 0 10px rgb(0 150 255 / 0.22); }
+  /* C3: the cyan circle sits behind the photo's corner, as a glow, instead of on top of the photo. */
+  .hero-art::before { content: ''; @apply absolute -right-5 -top-5 z-0 h-24 w-24 rounded-full bg-cyan; box-shadow: 0 0 0 10px rgb(0 150 255 / 0.22); }
   .hero-quote { @apply absolute -bottom-5 left-4 z-10 m-0 max-w-[15rem] rounded-2xl bg-white p-5 font-display text-2xl font-semibold leading-tight text-deep shadow-lift sm:-left-6; }
   .hero-quote small { @apply mt-2 block font-sans text-sm font-normal; color: #45604f; } /* card is always white, so its caption cannot use a theme colour */
 
-  .marquee { @apply overflow-hidden border-y border-deep/10 bg-turquoise py-4 font-ui text-xs font-bold uppercase tracking-[.12em] text-deep sm:py-5 sm:text-sm sm:tracking-[.2em]; }
+  /* C6: 14 px on phones too (it was 12 px). */
+  .marquee { @apply overflow-hidden border-y border-deep/10 bg-turquoise py-3 font-ui text-sm font-bold uppercase tracking-[.12em] text-deep sm:py-5 sm:text-sm sm:tracking-[.2em]; }
   .marquee-track { @apply flex w-max; animation: marquee-slide 30s linear infinite; }
   .marquee-content { @apply flex w-max shrink-0 items-center gap-[1.4rem] px-[.7rem]; }
   .marquee-star { @apply text-deep/60; }
@@ -37,12 +43,24 @@
   .landing-section { @apply py-20 sm:py-28; }
   .landing-about { @apply grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-16; }
   .about-body { @apply max-w-lg space-y-5 text-lg leading-relaxed text-muted; }
-  .stats { @apply mt-10 grid grid-cols-3 gap-4 border-t border-line pt-8; }
-  .stats div { @apply flex flex-col-reverse; }
-  .stats dd { @apply m-0 font-display text-6xl font-bold leading-none text-heading; }
+  .stats { @apply mt-10 grid grid-cols-3 gap-4 border-t border-line pt-6; }
+  .stats div { @apply flex flex-col-reverse justify-end; } /* the numbers line up when a label wraps */
+  .stats dd { @apply m-0 font-display text-5xl font-bold sm:text-6xl leading-none text-heading; }
   .stats dt { @apply mt-2 text-sm font-semibold text-faint; }
 
   .landing-band { @apply bg-panel; }
+
+  /* C1: How it works and the live counts, in one short section. */
+  .landing-how { @apply grid grid-cols-1 gap-7 py-10 sm:py-12 lg:grid-cols-[.8fr_1.2fr] lg:gap-x-16 lg:py-16; }
+  .landing-how-head .display { @apply mb-3; }
+  .landing-how-head .link-accent { @apply inline-flex min-h-11 items-center gap-1 text-base; }
+  .landing-steps { @apply m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3 [counter-reset:step]; }
+  .landing-steps li { @apply grid grid-cols-[2.25rem_1fr] gap-x-2 text-base leading-6 text-muted [counter-increment:step] sm:grid-cols-1 sm:gap-y-2; }
+  .landing-steps li::before { @apply row-span-2 font-display text-4xl font-bold leading-none text-secondary-ink sm:row-span-1; content: counter(step); }
+  .landing-steps b { @apply font-ui text-lg font-bold text-heading; }
+  .landing-how .stats { @apply mt-0 lg:col-span-2; }
+  /* About, Policy and Contact: their own pages, a little less tall at the top. */
+  .public-page { @apply pt-12 sm:pt-16; }
   .policy-grid { @apply mt-12 grid grid-cols-1 gap-6 md:grid-cols-3; }
   .policy-card { @apply rounded-3xl border border-line bg-surface p-7 shadow-soft; border-top: 4px solid var(--color-turquoise); }
   .policy-card p { @apply mt-4 text-base leading-relaxed text-muted; }
@@ -53,6 +71,9 @@
   .contact-card > .field:first-child { @apply mt-0; }
   .contact-card > .btn-block { @apply mt-8; }
   .contact-note { @apply mt-3 text-sm leading-relaxed text-muted; }
+  .contact-more { @apply mt-2; }
+  .contact-more summary { @apply flex min-h-11 cursor-pointer items-center font-ui text-base font-semibold text-accent-ink; }
+  .contact-more .contact-note { @apply mt-0; }
   .contact-done { @apply grid min-h-[380px] place-content-center justify-items-center text-center; }
   .contact-done p { @apply mx-auto mb-6 mt-3 max-w-xs text-base leading-relaxed text-muted; }
   .contact-check { @apply mb-6 grid h-16 w-16 place-items-center rounded-full bg-secondary-soft text-2xl text-secondary-ink; }
