@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import { Submission } from '../models/Submission.js'
 import { SubmissionCooldown } from '../models/SubmissionCooldown.js'
 import { isDuplicateKeyError } from '../utils/mongoose.js'
@@ -7,7 +8,18 @@ export const submissionRepo = {
   findById: (id) => Submission.findById(id),
   list: ({ userId } = {}) => Submission.find(userId ? { user: userId } : {}).sort({ createdAt: -1 }),
   recent: (limit) => Submission.find().sort({ createdAt: -1 }).limit(limit),
-  countForPair: (userId, videoId) => Submission.countDocuments({ user: userId, video: videoId }),
+  /**
+   * Phase 16: the next take number for (user, video): the highest one so far plus one, so deleting a
+   * take never makes a number come round again. Older submissions without a number count by how
+   * many there are (whichever is larger wins).
+   */
+  nextTakeNumber: async (userId, videoId) => {
+    const [row] = await Submission.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(String(userId)), video: new mongoose.Types.ObjectId(String(videoId)) } },
+      { $group: { _id: null, highest: { $max: '$takeNumber' }, count: { $sum: 1 } } },
+    ])
+    return Math.max(row?.highest ?? 0, row?.count ?? 0) + 1
+  },
   /** Phase 14: submissions from before the source field are all browser recordings. */
   backfillSource: () => Submission.updateMany({ source: { $exists: false } }, { $set: { source: 'camera' } }),
   count: () => Submission.countDocuments(),

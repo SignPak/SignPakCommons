@@ -26,7 +26,7 @@ const { recordings, saveUpload, updateEdit, removeRecording, enqueue, navigate }
 vi.mock('../../src/hooks/useRecorder', () => ({ useRecorder: vi.fn() }))
 vi.mock('../../src/utils/videoFile', () => ({ readVideoFile: vi.fn() }))
 vi.mock('../../src/context/RecordingContext', () => ({ useRecordings: () => ({ recordings, saveUpload, updateEdit, removeRecording }) }))
-vi.mock('../../src/context/UploadQueueContext', () => ({ useUploadQueue: () => ({ isFull: false, enqueue }) }))
+vi.mock('../../src/context/UploadQueueContext', () => ({ useUploadQueue: () => ({ isFull: false, hasRoomFor: () => true, enqueue }) }))
 vi.mock('../../src/context/LibraryContext', () => ({
   useLibrary: () => ({ publishedVideos: [{ id: '0123456789abcdef01234567', title: 'Thank you', width: 1280, height: 720 }] }),
 }))

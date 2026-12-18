@@ -92,7 +92,7 @@ export default function TakeReview({
         </p>
       )}
       {error && <Alert tone="error">{error}</Alert>}
-      {queueFull && <Alert tone="info">Two recordings are already queued. You can submit this one as soon as an upload finishes.</Alert>}
+      {queueFull && <Alert tone="info">Your upload queue is full. You can submit this one as soon as an upload finishes.</Alert>}
 
       <div className="take-actions">
         <Button

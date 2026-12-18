@@ -57,7 +57,7 @@ function EditScreen({ videoId }) {
       video={video} 
       recording={recording}
       onEdit={(patch) => updateEdit(video.id, patch)}
-      queueFull={uploads.isFull}
+      queueFull={!uploads.hasRoomFor(recording.blob?.size ?? 0)}
       onSubmit={({ selfRecorded } = {}) => {
         // Hand the take to the background queue (held for Undo, Phase 16 B2), then open the next sign.
         const result = uploads.enqueue(video, recording.source === 'upload' ? { ...recording, selfRecorded } : recording, { holdMs: UNDO_MS })
@@ -271,7 +271,7 @@ function Editor({ video, recording, queueFull, onEdit, onSubmit }) {
           )}
 
           {error && <Alert tone="error">{error}</Alert>}
-          {queueFull && <Alert tone="info">Two recordings are already queued. You can submit this one as soon as an upload finishes.</Alert>}
+          {queueFull && <Alert tone="info">Your upload queue is full. You can submit this one as soon as an upload finishes.</Alert>}
 
           {/* B2: no confirmation step; "Submitted — Undo" shows in the corner for a few seconds. */}
           <Button

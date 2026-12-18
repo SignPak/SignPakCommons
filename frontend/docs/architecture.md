@@ -103,7 +103,7 @@ management library.
 | `AuthProvider` | Loads the current session from the API and exposes login, signup, email verification, consent completion/decline, logout, and connection updates. |
 | `LibraryProvider` | Loads categories, visible videos, and the current user's submissions; provides derived category, contribution, and cooldown state plus admin mutations. |
 | `RecordingProvider` | Holds unsubmitted recording blobs and trim/mirror edits in memory, keyed by video ID. These drafts are discarded on submit, replacement, user change, or tab close. |
-| `UploadQueueProvider` | Holds up to two submitted recordings in an in-memory queue (one uploading and one waiting). Failed uploads keep their slot for retry or discard; the queue is cleared when the signed-in user changes. |
+| `UploadQueueProvider` | Holds submitted takes in an in-memory queue: one uploading and up to five waiting, at most 300 MB in all (`MAX_QUEUED`, `MAX_QUEUED_BYTES`; Phase 16). A submitted take is held 5 s for Undo first. Failed uploads keep their slot for retry or discard; the queue is cleared when the signed-in user changes. |
 | `NotificationProvider` | Stores per-user notification items and read state in browser `localStorage`; notifications do not sync across devices. |
 | `ThemeProvider` | Follows the OS theme until a user selects one, then persists the selection locally. |
 

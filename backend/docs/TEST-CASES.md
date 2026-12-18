@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 16** (backend 1.0.20, frontend 1.0.23):
+Counts as of **Phase 16** (backend 1.0.21, frontend 1.0.24):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
 | Unit (backend) | `backend/tests/unit/` | 44 | 266 |
-| Integration (backend) | `backend/tests/integration/` | 27 | 193 |
+| Integration (backend) | `backend/tests/integration/` | 27 | 196 |
 | Security (backend) | `backend/tests/security/` | 9 | 88 |
-| Unit (frontend) | `frontend/test/unit/` | 30 | 198 |
+| Unit (frontend) | `frontend/test/unit/` | 30 | 202 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 128 |
-| End-to-end | `e2e/tests/` | 24 | 140 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit and the desktop three-signs test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
-| **Total** | | **144** | **1013** |
+| End-to-end | `e2e/tests/` | 25 | 143 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit, the desktop three-signs test and the slow-uploads test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
+| **Total** | | **145** | **1023** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -514,6 +514,9 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-191 | `api-drive-layout.test.js` | D4: an unknown view is refused | SE-10 | — (Phase 16) | integration |
 | I-192 | `api-drive-layout.test.js` | D3: a dry run changes nothing; --apply moves files (same Drive ids), sets archivePath and take numbers, removes empty old folders; a second run does nothing | FR13.8 | — (Phase 16) | integration |
 | I-193 | `api-drive-layout.test.js` | D3: a move that fails is reported and left as it was, and a folder that still holds a file is kept | FR13.8 | — (Phase 16) | integration |
+| I-194 | `api-drive-layout.test.js` | D1: a take number is never used twice: takes 1 and 2, take 1 deleted, the next take is 3 | FR13.8 | — (Phase 16) | integration |
+| I-195 | `api-drive-layout.test.js` | D1: older takes without a number count by how many there are | FR13.8 | — (Phase 16) | integration |
+| I-196 | `api-drive-layout.test.js` | D3: a take that already has a number keeps it; only takes without one are numbered, after the highest so far | FR13.8 | — (Phase 16) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -572,7 +575,7 @@ a new route cannot be added without an access decision.
 | FU-12 | `RecorderPanel.test.jsx` | displays camera errors and disables start while a request is pending | FR13.4 | — | unit |
 | FU-13 | `UploadQueueProvider.test.jsx` | refuses oversized recordings before uploading | FR13.7 | — | unit |
 | FU-14 | `UploadQueueProvider.test.jsx` | refuses recordings longer than ten minutes before uploading | FR13.7 | — | unit |
-| FU-15 | `UploadQueueProvider.test.jsx` | serializes two queued uploads and retries a failure | FR13.8 | — | unit |
+| FU-15 | `UploadQueueProvider.test.jsx` | serializes queued uploads and retries a failure | FR13.8 | — | unit |
 | FU-16 | `UploadQueueProvider.test.jsx` | shows the remaining cooldown time from a rejected upload in the toast | FR13.9 | — | unit |
 | FU-17 | `ProfileDeletion.test.jsx` | warns that recordings remain and requires the current password in its confirmation dialog | FR13.13, OR-19 | C3 (context) | unit |
 | FU-18 | `AdminVideos.test.jsx` | requires an explicit poster image or auto-frame choice | FR13.11 | — | unit |
@@ -737,7 +740,7 @@ a new route cannot be added without an access decision.
 | FU-177 | `TakeReview.test.jsx` | B6: a file waits for "I recorded it myself", says why, and the tick is reported to be kept for the session | FR13.8 | — (Phase 16) | unit |
 | FU-178 | `TakeReview.test.jsx` | C9.6: "How submitting works" shows once per account; after Got it it stays away for that account only | FR13.6 | — (Phase 16) | unit |
 | FU-179 | `TakeReview.test.jsx` | B1: a take that cannot be queued says why and stays | FR13.6 | — (Phase 16) | unit |
-| FU-180 | `TakeReview.test.jsx` | B1: with two uploads queued, Submit & next waits and says so | FR13.6 | — (Phase 16) | unit |
+| FU-180 | `TakeReview.test.jsx` | B1: with the upload queue full, Submit & next waits and says so | FR13.6 | — (Phase 16) | unit |
 | FU-181 | `UploadQueueProvider.test.jsx` | B2: a submitted take waits with Undo before it uploads, then uploads on its own | FR13.6 | — (Phase 16) | unit |
 | FU-182 | `UploadQueueProvider.test.jsx` | B2: Undo takes the take back, with its trim, and nothing is uploaded | FR13.6 | — (Phase 16) | unit |
 | FU-183 | `UploadQueueProvider.test.jsx` | B2: submitting the next take uploads the held one at once, and closing the toast does too | FR13.6 | — (Phase 16) | unit |
@@ -754,6 +757,10 @@ a new route cannot be added without an access decision.
 | FU-194 | `PublicPages.test.jsx` | C5: the contact page copy does not talk about deletion; that wording belongs to the deletion topic | FR13.13 | — (Phase 16) | unit |
 | FU-195 | `PublicPages.test.jsx` | C5: on a phone the deletion explanation waits behind "What happens next?" | FR13.13, FR13.4 | — (Phase 16) | unit |
 | FU-196 | `PublicPages.test.jsx` | C5: on a desktop the deletion explanation is shown as it is | FR13.13 | — (Phase 16) | unit |
+| FU-197 | `UploadQueueProvider.test.jsx` | Q1: one take uploading and five waiting fit; a seventh waits | FR13.8 | — (Phase 16) | unit |
+| FU-198 | `UploadQueueProvider.test.jsx` | Q2: the queued takes are capped at 300 MB in all; an empty queue always takes one | FR13.7, FR13.8 | — (Phase 16) | unit |
+| FU-199 | `UploadQueueProvider.test.jsx` | Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason | FR13.8 | — (Phase 16) | unit |
+| FU-200 | `UploadQueueProvider.test.jsx` | Q4: a large take waits while big ones are queued, even with fewer than six takes | FR13.7, FR13.8 | — (Phase 16) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -903,6 +910,7 @@ API with an in-memory database.
 | E-51 | `landing-layout.spec.js` | C4: "Contribute for a purpose." keeps "for a" together and "purpose." on its own last line at 1280, 1440 and 1920 wide | UI 3.1.1.3 | — (Phase 16) | E2E |
 | E-52 | `phone-layout.spec.js` | C6: on a phone every link, checkbox label and menu is 44 px to tap, no text is under 14 px, and fields are 16 px | FR13.4, QA-20 | — (Phase 16) | E2E |
 | E-53 | `phone-layout.spec.js` | C7: every admin page fits 360×800 and 412×915: tables scroll inside their own box, the page never scrolls sideways | FR13.4 | — (Phase 16) | E2E |
+| E-54 | `record-slow-uploads.spec.js` | Q5: with every upload hanging, four signs are still submitted in a row, and all four arrive once the connection is back | FR13.6, FR13.8 | — (Phase 16) | E2E |
 
 ## 7. Gaps to close in later phases
 

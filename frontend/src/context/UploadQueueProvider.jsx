@@ -4,12 +4,11 @@ import UploadToaster from '../components/UploadToaster'
 import { api } from '../services/api'
 import { watchUrl } from '../routes/appRoutes'
 import { submissionLimitProblem } from '../utils/limits'
+import { QUEUE_FULL_MESSAGE, queueHasRoom } from '../utils/uploadQueue'
 import { useAuth } from './AuthContext'
 import { useNotifications } from './NotificationContext'
 import { UploadQueueContext } from './UploadQueueContext'
 
-/** One recording uploading and one waiting in the browser. Failed ones still hold a slot until retried or discarded. */
-export const MAX_QUEUED = 2
 const SUCCESS_TOAST_MS = 7000
 /** Phase 16 (B2): how long "Submitted — Undo" shows before the upload starts. */
 export const UNDO_MS = 5000
@@ -127,7 +126,7 @@ export default function UploadQueueProvider({ children }) {
     const limitProblem = submissionLimitProblem(recording)
     if (limitProblem) return { ok: false, reason: limitProblem }
     if (items.some((item) => item.videoId === video.id)) return { ok: false, reason: 'This video is already in the upload queue.' }
-    if (items.length >= MAX_QUEUED) return { ok: false, reason: 'Two recordings are already queued. Submit this one when an upload finishes.' }
+    if (!queueHasRoom(items, recording.blob?.size ?? 0)) return { ok: false, reason: QUEUE_FULL_MESSAGE }
     items.filter((item) => item.status === 'held').forEach((item) => release(item.id))
     const id = newId('upload')
     const held = holdMs > 0
@@ -156,7 +155,7 @@ export default function UploadQueueProvider({ children }) {
   const dismissToast = useCallback((id) => setToasts((current) => current.filter((item) => item.id !== id)), [])
 
   const value = useMemo(() => ({
-    items, lastSubmission, isFull: items.length >= MAX_QUEUED, enqueue, retry, discard, undo, release, restored, clearRestored,
+    items, lastSubmission, isFull: !queueHasRoom(items), hasRoomFor: (size) => queueHasRoom(items, size), enqueue, retry, discard, undo, release, restored, clearRestored,
     itemFor: (videoId) => items.find((item) => item.videoId === videoId) || null,
   }), [items, lastSubmission, enqueue, retry, discard, undo, release, restored, clearRestored])
   const inRouter = useInRouterContext()

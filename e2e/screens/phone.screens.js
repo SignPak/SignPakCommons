@@ -20,6 +20,9 @@ test('C8: phone screens', async ({ page, request, playwright, browser }) => {
   const { categoryId, videos } = await publishedCategory(playwright, `screens-phone-${Date.now()}`, 2)
   await signUpThroughUi(page, request, { email: uniqueEmail('screens-phone'), firstName: 'Hina' })
   await page.goto('/home')
+  // C8: only once the library has loaded: the "Keep contributing" card and its Start recording.
+  await expect(page.getByText('Keep contributing ✦')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Start recording: / })).toBeVisible()
   await shot(page, 'phone-360-home')
   await page.goto(`/library/${categoryId}`)
   await shot(page, 'phone-360-category')

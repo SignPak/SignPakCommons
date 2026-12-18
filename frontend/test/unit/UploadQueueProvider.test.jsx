@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UploadQueueProvider from '../../src/context/UploadQueueProvider'
+import { MAX_QUEUED, MAX_QUEUED_BYTES, queueHasRoom } from '../../src/utils/uploadQueue'
 import { useUploadQueue } from '../../src/context/UploadQueueContext'
 import { MAX_FILE_UPLOAD_BYTES, MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS } from '../../src/utils/limits'
 
@@ -73,14 +74,16 @@ describe('UploadQueueProvider', () => {
     expect(screen.getByLabelText('queued uploads').textContent).toBe('')
   })
 
-  it('serializes two queued uploads and retries a failure', async () => {
+  it('serializes queued uploads and retries a failure', async () => {
     const firstAttempt = deferred()
     const firstRetry = deferred()
     const secondUpload = deferred()
+    const thirdUpload = deferred()
     api.submissions.upload
       .mockReturnValueOnce(firstAttempt.promise)
       .mockReturnValueOnce(firstRetry.promise)
       .mockReturnValueOnce(secondUpload.promise)
+      .mockReturnValueOnce(thirdUpload.promise)
 
     render(
       <UploadQueueProvider>
@@ -93,22 +96,101 @@ describe('UploadQueueProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Queue second' }))
     fireEvent.click(screen.getByRole('button', { name: 'Queue third' }))
 
-    expect(screen.getByText(/First video: uploading; Second video: waiting/)).toBeTruthy()
+    // Phase 16 follow-up: a third take waits too (the queue holds up to MAX_QUEUED, not two).
+    expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: uploading; Second video: waiting; Third video: waiting')
     expect(api.submissions.upload).toHaveBeenCalledTimes(1)
 
     firstAttempt.reject(new Error('Network unavailable'))
     await screen.findByText(/First video: failed/)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(api.submissions.upload).toHaveBeenCalledTimes(2)
-    expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: waiting; Second video: uploading')
+    expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: waiting; Second video: uploading; Third video: waiting')
 
     firstRetry.resolve({ id: 'submission-1' })
     await waitFor(() => expect(api.submissions.upload).toHaveBeenCalledTimes(3))
-    expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: uploading')
+    expect(screen.getByLabelText('queued uploads').textContent).toBe('First video: uploading; Third video: waiting')
 
     secondUpload.resolve({ id: 'submission-2' })
+    await waitFor(() => expect(api.submissions.upload).toHaveBeenCalledTimes(4))
+    expect(screen.getByLabelText('queued uploads').textContent).toBe('Third video: uploading')
+
+    thirdUpload.resolve({ id: 'submission-3' })
     await waitFor(() => expect(screen.getByLabelText('queued uploads').textContent).toBe(''))
-    expect(notify).toHaveBeenCalledTimes(3)
+    expect(notify).toHaveBeenCalledTimes(4)
+  })
+
+  describe('Phase 16 follow-up: the queue holds five waiting takes, up to 300 MB in all', () => {
+    const MB = 1024 * 1024
+    const queued = (sizes) => sizes.map((size, index) => ({ id: `upload-${index}`, size }))
+
+    it('Q1: one take uploading and five waiting fit; a seventh waits', () => {
+      expect(MAX_QUEUED).toBeGreaterThanOrEqual(6)
+      for (let count = 0; count < 6; count += 1) expect(queueHasRoom(queued(Array(count).fill(MB)), MB), `${count} queued`).toBe(true)
+      expect(queueHasRoom(queued(Array(MAX_QUEUED).fill(MB)), MB)).toBe(false)
+    })
+
+    it('Q2: the queued takes are capped at 300 MB in all; an empty queue always takes one', () => {
+      expect(MAX_QUEUED_BYTES).toBe(300 * MB)
+      expect(queueHasRoom(queued([100 * MB, 100 * MB]), 100 * MB)).toBe(true)
+      expect(queueHasRoom(queued([100 * MB, 100 * MB]), 100 * MB + 1)).toBe(false)
+      expect(queueHasRoom(queued([150 * MB, 150 * MB]), 0)).toBe(true) // exactly at the cap: nothing more
+      expect(queueHasRoom(queued([150 * MB, 150 * MB]), 1)).toBe(false)
+      expect(queueHasRoom([], 300 * MB)).toBe(true) // a file at its own 300 MB limit
+    })
+
+    it('Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason', async () => {
+      api.submissions.upload.mockReturnValue(new Promise(() => {}))
+      function ManyHarness() {
+        const queue = useUploadQueue()
+        const [reason, setReason] = useState('')
+        const take = (size) => ({ blob: { size }, edit: { start: 0, end: 2, mirrored: false }, duration: 2 })
+        return (
+          <>
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <button key={n} onClick={() => setReason(queue.enqueue({ id: `video-${n}`, title: `Video ${n}` }, take(40 * MB)).reason || 'queued')}>Queue {n}</button>
+            ))}
+            <output aria-label="enqueue result">{reason}</output>
+            <output aria-label="full">{String(queue.isFull)}</output>
+            <output aria-label="queued uploads">{queue.items.map(({ status }) => status).join(' ')}</output>
+          </>
+        )
+      }
+      render(<UploadQueueProvider><ManyHarness /></UploadQueueProvider>)
+      for (let n = 1; n <= 6; n += 1) {
+        fireEvent.click(screen.getByRole('button', { name: `Queue ${n}` }))
+        expect(screen.getByLabelText('enqueue result').textContent, `take ${n}`).toBe('queued')
+      }
+      await waitFor(() => expect(screen.getByLabelText('queued uploads').textContent).toBe('uploading waiting waiting waiting waiting waiting'))
+      expect(screen.getByLabelText('full').textContent).toBe('true')
+      fireEvent.click(screen.getByRole('button', { name: 'Queue 7' }))
+      expect(screen.getByLabelText('enqueue result').textContent).toMatch(/upload queue is full/)
+      expect(api.submissions.upload).toHaveBeenCalledOnce()
+    })
+
+    it('Q4: a large take waits while big ones are queued, even with fewer than six takes', () => {
+      api.submissions.upload.mockReturnValue(new Promise(() => {}))
+      function SizeHarness() {
+        const queue = useUploadQueue()
+        const [reason, setReason] = useState('')
+        const take = (size) => ({ blob: { size }, edit: { start: 0, end: 2, mirrored: false }, duration: 2 })
+        return (
+          <>
+            <button onClick={() => setReason(queue.enqueue({ id: 'a', title: 'A' }, take(90 * MB)).reason || 'queued')}>Queue A</button>
+            <button onClick={() => setReason(queue.enqueue({ id: 'b', title: 'B' }, take(90 * MB)).reason || 'queued')}>Queue B</button>
+            <button onClick={() => setReason(queue.enqueue({ id: 'c', title: 'C' }, take(90 * MB)).reason || 'queued')}>Queue C</button>
+            <button onClick={() => setReason(queue.enqueue({ id: 'd', title: 'D' }, take(90 * MB)).reason || 'queued')}>Queue D</button>
+            <output aria-label="enqueue result">{reason}</output>
+            <output aria-label="room for 20 MB">{String(queue.hasRoomFor(20 * MB))}</output>
+          </>
+        )
+      }
+      render(<UploadQueueProvider><SizeHarness /></UploadQueueProvider>)
+      for (const name of ['A', 'B', 'C']) fireEvent.click(screen.getByRole('button', { name: `Queue ${name}` }))
+      expect(screen.getByLabelText('enqueue result').textContent).toBe('queued')
+      expect(screen.getByLabelText('room for 20 MB').textContent).toBe('true') // 270 + 20 ≤ 300
+      fireEvent.click(screen.getByRole('button', { name: 'Queue D' })) // 270 + 90 > 300
+      expect(screen.getByLabelText('enqueue result').textContent).toMatch(/upload queue is full/)
+    })
   })
 
   it('shows the remaining cooldown time from a rejected upload in the toast', async () => {

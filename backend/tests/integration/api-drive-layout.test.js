@@ -97,6 +97,31 @@ describe('D1/D2: where a new take is stored', () => {
     assert.equal(take.takeNumber, 2)
   })
 
+  test('D1: a take number is never used twice: takes 1 and 2, take 1 deleted, the next take is 3', async () => {
+    const first = await submit(hello)
+    const second = await submit(hello)
+    assert.deepEqual([first.takeNumber, second.takeNumber], [1, 2])
+    const removed = await admin.delete(`/admin/submissions/${first._id}?confirm=${first._id}`)
+    assert.equal(removed.status, 200, JSON.stringify(removed.body))
+    assert.equal(await mongoose.models.Submission.countDocuments({ user: sara._id, video: hello.id }), 1)
+
+    const third = await submit(hello)
+    assert.equal(third.takeNumber, 3, 'not 2 again (the count would give 2)')
+    assert.match(third.recording.archivePath, /\/good_morning__take-03__\d{4}-\d{2}-\d{2}\.webm$/)
+    // And after deleting the newest one, the number still goes up from the highest left.
+    const removedThird = await admin.delete(`/admin/submissions/${third._id}?confirm=${third._id}`)
+    assert.equal(removedThird.status, 200)
+    assert.equal((await submit(hello)).takeNumber, 3, 'take 2 is the highest left, so 3')
+  })
+
+  test('D1: older takes without a number count by how many there are', async () => {
+    await mongoose.models.Submission.create([1, 2].map((n) => ({
+      user: sara._id, video: hello.id, trimStart: 0, trimEnd: 2, duration: 3, source: 'camera',
+      recording: { driver: 'gdrive-archive', key: `old-${n}`, mimeType: 'video/webm', size: 6 },
+    })))
+    assert.equal((await submit(hello)).takeNumber, 3)
+  })
+
   test('D1: the user\'s archive folder is never sent to the browser', async () => {
     await submit(hello)
     const me = await contributor.get('/users/me')
@@ -194,6 +219,20 @@ describe('D3: migrating the old layout (scripts/migrateDriveLayout.js)', () => {
 
     const again = await migrateDriveLayout({ models, storage: storageService, apply: true, out: sink().stream, log: { error() {} } })
     assert.deepEqual(again, { moved: 0, unchanged: 2, skipped: 0, failed: 0, foldersRemoved: 0 }, 'idempotent')
+  })
+
+  test('D3: a take that already has a number keeps it; only takes without one are numbered, after the highest so far', async () => {
+    const { planMigration } = await import('../../scripts/migrateDriveLayout.js')
+    const models = mongoose.models
+    await oldTake(hello, 0, new Date('2026-11-01T10:00:00Z'))
+    // A Phase 16 take numbered 3 (take 2 was deleted), and an old unnumbered take of another sign.
+    await models.Submission.create([{
+      user: sara._id, video: hello.id, trimStart: 0, trimEnd: 2, duration: 3, source: 'camera', takeNumber: 3, createdAt: new Date('2026-12-10T10:00:00Z'),
+      recording: { driver: 'gdrive-archive', key: 'new-3', mimeType: 'video/webm', size: 6, archivePath: 'x/good_morning__take-03__2026-12-10.webm' },
+    }])
+    const plan = await planMigration(models)
+    assert.deepEqual(plan.map((row) => row.takeNumber), [1, 3], 'the numbered take keeps 3; it is not renumbered to 2')
+    assert.match(plan[1].newPath, /good_morning__take-03__2026-12-10\.webm$/)
   })
 
   test('D3: a move that fails is reported and left as it was, and a folder that still holds a file is kept', async () => {

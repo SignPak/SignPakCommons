@@ -239,7 +239,7 @@ function PlayerScreen({ videoId }) {
               baseRef={baseRef}
               aspect={aspect}
               onSubmit={submitTake}
-              queueFull={uploads.isFull}
+              queueFull={!uploads.hasRoomFor(recordings[video.id]?.blob?.size ?? 0)}
               // Phase 14: the file route is for contributors; admins record in the browser.
               allowFileUpload={!isAdmin}
               // Phase 16: opened from "Start recording" (B5), or the next sign after a submit (B3).

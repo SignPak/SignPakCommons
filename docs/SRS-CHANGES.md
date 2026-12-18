@@ -451,6 +451,8 @@ next sign the contributor has not yet recorded."
 
 **Now:**
 - Recordings are stored as `commons/<Name (id6)>/<Category>/<Sign>/<sign>__take-NN__<date>`.
+  The take number is the contributor's highest for that sign plus one, so a deleted take's
+  number is never reused.
   Per the owner's decision, the contributor's name appears **only** in the archive path and in
   the export's `contributorFolder` column; the export still holds no email address.
 - The export gains `takeNumber` and `contributorFolder`, and a by-sign view (`?view=by-sign`).

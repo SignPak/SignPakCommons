@@ -19,8 +19,9 @@
  *   node scripts/migrateDriveLayout.js --apply --csv drive-layout.csv
  *
  * It needs the API's environment (MONGODB_URI and the archive's Google variables), run from
- * backend/ on the server or a team machine. Take numbers count each contributor's takes of a
- * video in submission order. See deploy/README.md.
+ * backend/ on the server or a team machine. A take that already has a number keeps it; one without
+ * (from before Phase 16) gets the next number after the highest so far for that contributor and
+ * video, in submission order, so numbers are never reused after a delete. See deploy/README.md.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -54,8 +55,8 @@ export async function planMigration({ Submission, User, Video, Category }) {
   const plan = []
   for await (const submission of Submission.find().sort({ createdAt: 1, _id: 1 }).lean().cursor()) {
     const pair = `${submission.user}:${submission.video}`
-    const takeNumber = (takes.get(pair) ?? 0) + 1
-    takes.set(pair, takeNumber)
+    const takeNumber = submission.takeNumber ?? (takes.get(pair) ?? 0) + 1
+    takes.set(pair, Math.max(takes.get(pair) ?? 0, takeNumber))
     const recording = submission.recording ?? {}
     const user = userMap.get(String(submission.user))
     const video = videoMap.get(String(submission.video))

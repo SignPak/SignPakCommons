@@ -73,8 +73,9 @@ async function rememberContributorFolder(user, location) {
  * submission. On any failure the stored file is removed and the cooldown released.
  *
  * Phase 16 (D1): commons/<Name (id6)>/<Category>/<Sign>/<sign_slug>__take-NN__YYYY-MM-DD.<ext>.
- * The take number is this contributor's count for the video plus one. It can't collide: the
- * cooldown claimed first lets only one submission per (user, video) through at a time.
+ * The take number is the highest this contributor has for the video plus one (older takes without
+ * a number count by how many there are), so a deleted take's number is never used again. It can't
+ * collide: the cooldown claimed first lets only one submission per (user, video) through at a time.
  */
 async function storeSubmission(user, video, category, archive, fields) {
   const cooldownStartedAt = await submissionRepo.claimCooldown(user._id, video._id, env.SUBMISSION_COOLDOWN_MS)
@@ -82,7 +83,7 @@ async function storeSubmission(user, video, category, archive, fields) {
 
   let recording
   try {
-    const takeNumber = (await submissionRepo.countForPair(user._id, video._id)) + 1
+    const takeNumber = await submissionRepo.nextTakeNumber(user._id, video._id)
     const location = archiveLocation({ user, video, category, takeNumber, date: cooldownStartedAt, ext: '' })
     await renameContributorFolder(user, location.contributor)
     recording = await archive(location.folder, location.fileName)

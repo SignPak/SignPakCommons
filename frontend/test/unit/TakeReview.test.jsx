@@ -98,9 +98,9 @@ describe('TakeReview', () => {
     expect(screen.getByRole('button', { name: /Submit & next/ }).disabled).toBe(false)
   })
 
-  it('B1: with two uploads queued, Submit & next waits and says so', () => {
+  it('B1: with the upload queue full, Submit & next waits and says so', () => {
     renderReview({ queueFull: true })
     expect(screen.getByRole('button', { name: /Submit & next/ }).disabled).toBe(true)
-    expect(screen.getByText(/Two recordings are already queued/)).toBeTruthy()
+    expect(screen.getByText(/Your upload queue is full/)).toBeTruthy()
   })
 })

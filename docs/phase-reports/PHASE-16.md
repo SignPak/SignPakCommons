@@ -6,8 +6,8 @@
 | --- | --- |
 | Phase | 16 – the owner's UX brief (Parts A–E) |
 | Branch | `feat/phase-16-ux` (from `main` @ `4ebe032`, Phase 15 merged) |
-| Commits | one per part: E, D, A, B, C, then the records (this report, versions, changelog) |
-| Versions | backend `1.0.19 → 1.0.20` (export columns, delete one submission); frontend `1.0.22 → 1.0.23` |
+| Commits | one per part: E, D, A, B, C, then the records (this report, versions, changelog), the CI fixes, and the owner's follow-ups (see "Follow-ups before merge") |
+| Versions | backend `1.0.19 → 1.0.21` (export columns, delete one submission; then take numbers and `semver`); frontend `1.0.22 → 1.0.24` (then the upload queue) |
 | Owner's decision | **Names in the ML export: allowed**, only in `contributorFolder` and `archivePath` (and so in the Drive folder names). No email address anywhere in the export. |
 
 No server check was weakened: consent, the per-sign cooldown, the size and length limits,
@@ -72,8 +72,11 @@ real-phone checklist starts with `?camdebug=1` and asks for the Copy output.
 | B6 | A chosen file is **reviewed the same way** (no editor page). The declaration checkbox is in the review; once ticked it stays ticked for the session (`sessionStorage`, per account), is still sent with every file, and the flow goes on to the next sign. |
 | B7 | E2E per profile: three signs in a row with no `/watch/edit` and no scrolling, every control fully on screen and not covered where it is pressed. |
 
-`MAX_QUEUED` stays 2: a held (Undo) take counts, and Submit & next waits with "two uploads are
-already queued" when the queue is full.
+The upload queue holds **one take uploading and up to five waiting** (`MAX_QUEUED` 6, was 2), and
+at most **300 MB** of takes in all (`MAX_QUEUED_BYTES`), since they wait in the tab's memory; an
+empty queue always takes one take (its own size limit still applies). A held (Undo) or failed
+take counts. Only when a take does not fit does Submit & next wait, with "Your upload queue is
+full". See "Follow-ups before merge".
 
 ### Tap counts (per sign, after the first)
 
@@ -148,8 +151,9 @@ and `phone-412-camera-view.png`. They come from the E2E servers, so the example 
 Recordings are stored as
 `commons/<Name (id6)>/<Category label>/<Sign title>/<sign_slug>__take-NN__<YYYY-MM-DD>.<ext>`
 (`utils/archiveNames.js`). Folder names keep their letters (Urdu too) and drop only what Drive or
-Windows refuse. The take number counts a contributor's takes of that sign; the per-sign cooldown
-is claimed first, so two uploads cannot get the same number. The contributor's folder id is kept
+Windows refuse. The take number is the contributor's highest for that sign plus one (older takes without a
+number count by how many there are), so a deleted take's number is never used again; the
+per-sign cooldown is claimed first, so two uploads cannot get the same number. The contributor's folder id is kept
 on the user (never sent to the browser); a changed name renames that one folder at the next
 upload (lazily), and a failed rename is logged while the take is still stored.
 
@@ -203,6 +207,15 @@ Dry run: 4 to move, 0 already in place, 1 skipped. Nothing was changed; run agai
   Firefox). With the real fonts it may differ slightly; the E2E test fails if it ever reaches 3
   screens.
 
+## Follow-ups before merge (the owner's review of PR #46)
+
+| # | Change | Tests |
+| --- | --- | --- |
+| 1 | **Upload queue:** Submit & next no longer waits on a slow connection. `MAX_QUEUED` 2 → 6 (one uploading, five waiting) with a 300 MB cap on the queued takes' total size (`queueHasRoom`). The review screens ask whether *this* take fits (`hasRoomFor(size)`), so a big file waits while big takes are queued. The message is now "Your upload queue is full". | FU-197 – FU-200; E-54 `record-slow-uploads.spec.js`: every upload request is held unanswered, four signs are still recorded and submitted in a row (Submit & next enabled each time, the fifth sign opens, one uploading, two waiting, one held), then all four reach the server. With the old limit of 2 the same test fails at sign 3 (checked). |
+| 2 | **Take numbers never repeat:** the highest `takeNumber` for (user, video) plus one, or the count for older takes without one, whichever is larger (`submissionRepo.nextTakeNumber`). The migration now keeps a take's existing number and numbers only unnumbered (pre-Phase 16) takes, after the highest so far; otherwise a run after a delete would renumber takes 1, 3 to 1, 2. | I-194: takes 1 and 2, take 1 deleted, the next is 3 (the count would give 2); I-195: older unnumbered takes; I-196: the migration keeps a numbered take's 3. |
+| 3 | **`semver` 7.8.5 → 7.8.6** (GHSA-rfgr-cjwv-66j6, moderate, through `jsonwebtoken`) with `npx npm@10 audit fix --before=2026-12-04`; it also moved dev-only `semver` 6.3.2, `cross-spawn` 7.1.2 and one other dev package. `npm audit --omit=dev` in `backend/`: **0 vulnerabilities**. Both npm 10 and 11 accept the lock. | The dependency floor test (U-91) now pins `semver` ≥ 7.8.6. |
+| 4 | **C8:** `phone-360-home.png` is taken once the Keep contributing card and its Start recording are on screen (it showed the loading state before). | `npm run screens`. |
+
 ## Existing tests changed because the owner changed the behaviour
 
 No test was deleted, skipped or weakened beyond what the owner's change requires; each change is
@@ -220,6 +233,10 @@ commented in place.
 | E-01 (`landing.spec.js`) | C1: the landing page no longer holds `#contact` and `#policy`; the test checks the header links and that the old anchors open the new pages. |
 | FI-05 (`Contact.test.jsx`) | C1: the contact form is on `/contact`. |
 | `phone-layout.spec.js` (E-42, E-43) editor step | B6: a chosen file is reviewed in place; the editor page is now opened as a deep link (and both are checked). |
+| FU-15 (`UploadQueueProvider.test.jsx`) | Follow-up 1: a third take now waits instead of being refused, so the test follows it through to the server too (four uploads, four notifications). |
+| FU-180 (`TakeReview.test.jsx`) | Follow-up 1: the message is "Your upload queue is full", not "Two recordings are already queued". |
+| `FileUpload.test.jsx` (its queue mock) | Follow-up 1: the mock gains `hasRoomFor: () => true`, the new question the editor asks; same meaning as its `isFull: false`. |
+| U-83, U-84 (`cleanupOrder.test.js`) | Follow-up 2: they stub `nextTakeNumber` (returning 1) instead of `countForPair` (returning 0), which no longer exists. |
 
 ## Tests added
 
@@ -236,6 +253,9 @@ commented in place.
 | E2E | `record-three.spec.js` (desktop), `phone-record-three.spec.js` (360×800, 412×915), `phone-upload-three.spec.js` (Android, iPhone) | B7 |
 | E2E | `landing-layout.spec.js` | C1 height, C3 circle, C4 wrap |
 | E2E | `phone-layout.spec.js` C6 and C7 | tap targets, text and field sizes; admin pages at phone size |
+| Frontend unit | `UploadQueueProvider.test.jsx` (follow-up block) | Q1–Q4: six takes fit, a seventh waits; the 300 MB cap; hanging uploads; a big take waits |
+| Backend integration | `api-drive-layout.test.js` | take numbers never repeat after a delete; older unnumbered takes; the migration keeps existing numbers |
+| E2E | `record-slow-uploads.spec.js` (desktop Chromium) | Q5: four signs in a row with every upload hanging |
 
 ## Real-phone checklist (Realme 12+ 5G and Infinix Note 30, Chrome)
 
@@ -265,15 +285,15 @@ Sign in as a contributor on each phone, with a category that has at least three 
 
 | Check | Result |
 | --- | --- |
-| Backend `test:unit` / `test:integration` / `test:security` | 266 / 193 / 88 passed, 0 failed (traceability check included) |
-| Backend `test:coverage` | 547 passed; statements and lines 95.47%, branches 89.55%, functions 93.12%; every floor met |
+| Backend `test:unit` / `test:integration` / `test:security` | 266 / 196 / 88 passed, 0 failed (traceability check included) |
+| Backend `test:coverage` | 550 passed; statements and lines 95.48%, branches 89.57%, functions 93.12%; every floor met |
 | Frontend `lint` | clean |
-| Frontend `npm test` | 40 files, 326 passed (unit 198, integration 128) |
-| Frontend `test:coverage` | statements 74.34%, branches 65.81%, functions 67.85%, lines 78.09%; every floor met, none lowered |
-| Frontend `build` / `check:bundle` | main chunk 269.83 kB (limit 300 kB) |
+| Frontend `npm test` | 40 files, 330 passed (unit 202, integration 128) |
+| Frontend `test:coverage` | statements 74.4%, branches 65.94%, functions 67.97%, lines 78.14%; every floor met, none lowered |
+| Frontend `build` / `check:bundle` | main chunk 269.98 kB (limit 300 kB) |
 | Docker image (`check-docker-image.sh`) | all checks passed |
-| `npm audit --omit=dev --audit-level=high` | backend 0 high (1 moderate, semver), frontend 0, e2e 0 |
-| E2E full suite (`npm run e2e`): three desktop browsers and both phones | **140 cases: 131 passed, 9 skipped (Chromium-only specs in the other browsers), 0 failed** locally. The first CI run (Linux) failed 6 font-dependent checks: the landing height (2425 px with DejaVu), the hero's line count and inline links at 42 px; fixed as described under C1, C4 and C6, and checked locally with a wide font forced. Earlier full runs: 123 passed / 8 failed (an export test still expecting no names, the player title with a wide font, admin buttons and a long test label on phones; all fixed), then 130 passed / 1 failed (WebKit measured Admin → Activity's Next button half-faded: buttons no longer transition opacity, so an enabled button never shows below 4.5:1) |
+| `npm audit --omit=dev --audit-level=high` | backend 0, frontend 0, e2e 0 (no moderate left either: `semver` 7.8.6) |
+| E2E full suite (`npm run e2e`): three desktop browsers and both phones | **143 cases: 132 passed, 11 skipped (Chromium-only specs in the other browsers), 0 failed** locally, after the follow-ups (before them: 140 cases, 131 passed, 9 skipped, 0 failed). The first CI run (Linux) failed 6 font-dependent checks: the landing height (2425 px with DejaVu), the hero's line count and inline links at 42 px; fixed as described under C1, C4 and C6, and checked locally with a wide font forced. Earlier full runs: 123 passed / 8 failed (an export test still expecting no names, the player title with a wide font, admin buttons and a long test label on phones; all fixed), then 130 passed / 1 failed (WebKit measured Admin → Activity's Next button half-faded: buttons no longer transition opacity, so an enabled button never shows below 4.5:1) |
 
 **Vite security update (found by the gate):** GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0–8.3.6). Updated to **8.3.8** with npm 10 and `--before=2026-12-04` (`~8.3.8`), and the floor test raised to 8.3.7. Vite 8.4.1 was tried first but grew the main chunk to 321 kB (over the limit), so the patched 8.3 line is used.
 
