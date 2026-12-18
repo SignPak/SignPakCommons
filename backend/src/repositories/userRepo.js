@@ -56,6 +56,8 @@ export const userRepo = {
   countVerified: (role) => User.countDocuments({ role, emailVerified: true }),
   countActiveAdmins: () => User.countDocuments({ role: 'admin', status: 'active' }),
   remove: (id) => User.deleteOne({ _id: id }),
+  /** Phase 16 (D2): remembers the contributor's archive folder (id and name). */
+  setArchiveFolder: (id, archiveFolder) => User.updateOne({ _id: id }, { $set: { archiveFolder } }),
 
   /*
    * B3: a re-signup and a consent or decline for the same unfinished sign-up are each one

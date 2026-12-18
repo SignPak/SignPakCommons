@@ -18,6 +18,9 @@ const submissionSchema = new mongoose.Schema({
   // When the contributor declared, for an uploaded file, that it shows them signing and that
   // they recorded it themselves.
   selfDeclaredAt: { type: Date },
+  // Phase 16 (D1): this contributor's take number for this video (1, 2, …), as in the file name.
+  // Older submissions get theirs from scripts/migrateDriveLayout.js.
+  takeNumber: { type: Number, min: 1 },
 }, {
   timestamps: true,
   toJSON: jsonOptions((doc, ret) => {

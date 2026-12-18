@@ -136,3 +136,63 @@ test('parseServiceAccountCredentials accepts quoted and double-encoded JSON and 
   assert.throws(() => parseServiceAccountCredentials('{not json'), /Failed to parse Service Account JSON/)
   assert.throws(() => parseServiceAccountCredentials(''), /missing/)
 })
+
+test('D3: move() re-parents and renames a file with one files.update, keeping its Drive id', async (t) => {
+  const { api, driver } = driverWithFakeApi(t)
+  const updates = []
+  api.files.get = async ({ fileId, fields }) => (fields === 'parents, name' ? { data: { parents: ['old-folder'], name: 'hello.webm' } } : { data: { id: fileId } })
+  api.files.update = async (params) => { updates.push(params); return { data: { id: params.fileId } } }
+  const result = await driver.move('file-9', { folder: 'commons/Sara Ahmed (a1b2c3)/Daily/Hello', fileName: 'hello__take-01__2026-12-15.webm' })
+  assert.deepEqual(result, { key: 'file-9', moved: true })
+  assert.equal(updates.length, 1)
+  const [update] = updates
+  assert.equal(update.fileId, 'file-9')
+  assert.equal(update.removeParents, 'old-folder')
+  assert.match(update.addParents, /^folder-\d+$/)
+  assert.deepEqual(update.requestBody, { name: 'hello__take-01__2026-12-15.webm' })
+  assert.equal(update.supportsAllDrives, true)
+})
+
+test('D3: move() does nothing for a file already in place with its name', async (t) => {
+  const { api, driver } = driverWithFakeApi(t)
+  const target = await driver.folderId('commons/x/y')
+  let updated = false
+  api.files.get = async () => ({ data: { parents: [target], name: 'a.webm' } })
+  api.files.update = async () => { updated = true }
+  assert.deepEqual(await driver.move('file-1', { folder: 'commons/x/y', fileName: 'a.webm' }), { key: 'file-1', moved: false })
+  assert.equal(updated, false)
+})
+
+test('D2: renameFolder() is one files.update with the new name', async (t) => {
+  const { api, driver } = driverWithFakeApi(t)
+  const updates = []
+  api.files.update = async (params) => { updates.push(params); return { data: { id: params.fileId } } }
+  const id = await driver.folderId('commons/Sara Ahmed (a1b2c3)')
+  await driver.renameFolder(id, 'Sara Malik (a1b2c3)')
+  assert.deepEqual(updates.map(({ fileId, requestBody }) => ({ fileId, requestBody })), [{ fileId: id, requestBody: { name: 'Sara Malik (a1b2c3)' } }])
+})
+
+test('D3: removeFolderIfEmpty() deletes a folder of empty folders, and keeps one that holds a file', async (t) => {
+  const { api, driver } = driverWithFakeApi(t)
+  const deleted = []
+  // root -> commons -> old (empty sub-folder) and keep (one file)
+  const tree = {
+    root: [{ id: 'commons', name: 'commons', mimeType: FOLDER_MIME }],
+    commons: [{ id: 'old', name: 'u_0', mimeType: FOLDER_MIME }, { id: 'keep', name: 'u_1', mimeType: FOLDER_MIME }],
+    old: [{ id: 'old-sub', name: 'daily', mimeType: FOLDER_MIME }],
+    'old-sub': [],
+    keep: [{ id: 'file-1', name: 'a.webm', mimeType: 'video/webm' }],
+  }
+  api.files.list = async ({ q }) => {
+    const [, parentId, name] = /^'(.+?)' in parents(?: and name = '(.+?)')?/.exec(q)
+    const children = tree[parentId] ?? []
+    return { data: { files: name ? children.filter((child) => child.name === name && child.mimeType === FOLDER_MIME) : children } }
+  }
+  api.files.delete = async ({ fileId }) => { deleted.push(fileId) }
+  assert.equal(await driver.removeFolderIfEmpty('commons/u_0'), true)
+  assert.deepEqual(deleted, ['old-sub', 'old'])
+  assert.equal(await driver.removeFolderIfEmpty('commons/u_1'), false)
+  assert.deepEqual(deleted, ['old-sub', 'old'], 'a folder with a file stays')
+  assert.equal(await driver.removeFolderIfEmpty('commons/missing'), false)
+  assert.deepEqual(await driver.listFolders('commons'), ['u_0', 'u_1'])
+})

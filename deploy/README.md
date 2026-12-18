@@ -275,6 +275,55 @@ healthy and the rest of the site keeps working; only uploads and playback from D
 Google Drive refresh token expired or revoked; make sure the OAuth app is In production and create a new token
 ```
 
+## 4a. Moving older recordings to the new Drive layout (Phase 16, run once)
+
+Since Phase 16 new recordings are stored as
+
+```text
+commons/<Contributor name> (<last 6 of the user id>)/<Category label>/<Sign title>/<sign_slug>__take-01__2026-12-15.mp4
+```
+
+Recordings from before that are still under `commons/<userId>_<n>/…`.
+`backend/scripts/migrateDriveLayout.js` moves them:
+
+- It moves and renames each file with one Drive `files.update` (`addParents`/`removeParents`). The Drive file ids
+  don't change, so the export's `driveFileId`s and the deletion tools keep working.
+- It updates each submission's `archivePath` and `takeNumber`, and stores each contributor's folder id.
+- It removes the old `<userId>_<n>` folders once they are empty.
+- It is idempotent: running it again skips what is already in place.
+- Recordings of deleted accounts stay where they are: their name is gone.
+
+The script is not in the Docker image (`scripts/` is left out on purpose). Run it from a checkout on
+a team machine:
+
+1. Create `backend/.env` with the production values from Coolify. It needs at least these, plus the
+   `GOOGLE_ARCHIVE_*` or `GOOGLE_*` Drive variables:
+   - `MONGODB_URI`
+   - `JWT_SECRET`
+   - `ARCHIVE_STORAGE_DRIVER=gdrive`
+
+   Delete the file afterwards; it is gitignored, so it can never be committed.
+2. Allow that machine's IP in MongoDB Atlas while you run it, and remove it afterwards.
+3. Dry run (the default). It changes nothing and writes old path → new path for every recording:
+
+   ```bash
+   cd backend
+   node scripts/migrateDriveLayout.js --csv drive-layout-dry-run.csv
+   ```
+
+   Read the CSV. The `action` column is `would move`, `unchanged` or `skip` (with the reason in `note`).
+4. Apply, keeping the CSV as the record of what moved:
+
+   ```bash
+   node scripts/migrateDriveLayout.js --apply --csv drive-layout-applied.csv
+   ```
+
+   It ends with a line like `Moved 4, already in place 0, skipped 0, failed 0; removed 2 empty old folders.`
+   If any row says `failed`, run the same command again. It picks up where it stopped.
+
+Don't run it while someone is uploading: a take saved during the run may get the same take number
+as one that is being moved.
+
 ## 5. What to send back to the developers
 
 Once the API is deployed, send:

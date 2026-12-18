@@ -17,7 +17,7 @@ export const videoRepo = {
   count: (filter = {}) => Video.countDocuments(filter),
   categoryOfEach: () => Video.find().select('category'),
   /** B7: what the stats need of every video (the library is small). */
-  titlesAndCategories: () => Video.find().select('title category'),
+  titlesAndCategories: () => Video.find().select('title category order'),
   /** B5/B7: the ids of one category's videos, for filtering submissions by category. */
   async idsInCategory(categoryId) {
     return (await Video.find({ category: categoryId }).select('_id').lean()).map((video) => String(video._id))

@@ -286,6 +286,7 @@ export const openapi = {
           archivePath: { type: 'string', nullable: true, description: 'Included for admins only.' },
           source: { type: 'string', enum: ['camera', 'upload'], description: 'Recorded in the browser (camera) or an uploaded video file (upload). Submissions from before Phase 14 are camera.' },
           selfDeclaredAt: { type: 'string', format: 'date-time', description: 'Uploaded files only: when the contributor declared the video shows them signing and that they recorded it themselves.' },
+          takeNumber: { type: 'integer', minimum: 1, description: 'Phase 16: this contributor\'s take number for the video (as in the archive file name). Absent on older submissions until the layout migration has run.' },
         },
       },
       FileSubmissionInput: {
@@ -949,9 +950,9 @@ export const openapi = {
       get: {
         tags: ['Admin'],
         summary: 'Export submissions for the ML team (B5)',
-        description: 'Streamed CSV (RFC 4180, UTF-8 with BOM) or a JSON array, as an attachment. Columns, in order: submissionId, userId, videoId, videoTitle, categoryId, categoryLabel, driveFileId, archivePath, mimeType, size, duration, trimStart, trimEnd, mirrored, submittedAt, storageDriver. No names or emails.',
+        description: 'Streamed CSV (RFC 4180, UTF-8 with BOM) or a JSON array, as an attachment. Columns, in order: submissionId, userId, videoId, videoTitle, categoryId, categoryLabel, driveFileId, archivePath, mimeType, size, duration, trimStart, trimEnd, mirrored, submittedAt, storageDriver, takeNumber, contributorFolder, source. No emails; the contributor name appears only in contributorFolder and archivePath (Phase 16). view=by-sign: categoryLabel, videoTitle, videoId, contributorFolder, userId, takeNumber, submittedAt, submissionId, driveFileId, driveLink.',
         security: adminSecurity,
-        parameters: [{ name: 'format', in: 'query', required: true, schema: { type: 'string', enum: ['csv', 'json'] } }, ...submissionFilterParameters],
+        parameters: [{ name: 'format', in: 'query', required: true, schema: { type: 'string', enum: ['csv', 'json'] } }, { name: 'view', in: 'query', schema: { type: 'string', enum: ['submissions', 'by-sign'], default: 'submissions' } }, ...submissionFilterParameters],
         responses: {
           200: { description: 'The export file', content: { 'text/csv': { schema: { type: 'string' } }, 'application/json': { schema: { type: 'array', items: { type: 'object' } } } } },
           ...adminErrors,

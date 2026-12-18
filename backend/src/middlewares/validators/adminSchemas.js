@@ -83,6 +83,8 @@ export const adminSubmissionsQuerySchema = z.object({
 export const exportSubmissionsQuerySchema = z.object({
   ...submissionFilters,
   format: z.enum(['csv', 'json'], { error: 'Choose csv or json.' }),
+  // Phase 16 (D4): "by-sign" lists sign → contributor → take → Drive link, for the ML team.
+  view: z.enum(['submissions', 'by-sign'], { error: 'Choose submissions or by-sign.' }).optional().default('submissions'),
 }).superRefine(fromBeforeTo)
 
 // B7: GET /admin/users pages only when `limit` is given; without it, the full array as before.

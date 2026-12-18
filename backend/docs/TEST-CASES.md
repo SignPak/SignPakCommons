@@ -302,6 +302,17 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-253 | `deployConfig.test.js` | FR13.8: the runtime image installs ffmpeg and ffprobe from Debian, without recommended packages, and cleans the apt lists | FR13.8 | — (Phase 14) | unit |
 | U-254 | `env-guards.test.js` | FR13.7: MAX_FILE_UPLOAD_MB defaults to 300 and the camera limit stays at 100; a bad value stops the server | FR13.7 | — (Phase 14) | unit |
 | U-255 | `env-guards.test.js` | FR13.8: TRANSCODE_CONCURRENCY defaults to 1 and takes 1 to 4; ffmpeg and ffprobe come from PATH unless FFMPEG_PATH / FFPROBE_PATH say otherwise | FR13.8 | — (Phase 14) | unit |
+| U-256 | `videoProcessing.test.js` | E1: ffprobe and ffmpeg may open local files only (-protocol_whitelist file, before the input) | FR13.8 | — (Phase 16) | unit |
+| U-257 | `mongooseOptions.test.js` | E2: no query asks for the updated document with `new: true` (deprecated in mongoose 9); returnDocument is used instead | — (deployment safety, no SRS requirement) | — (Phase 16) | unit |
+| U-258 | `archiveNames.test.js` | D1: folder names keep the letters and case (Urdu too) and drop only slashes, colons, the other characters Windows refuses, and control characters | FR13.8 | — (Phase 16) | unit |
+| U-259 | `archiveNames.test.js` | D1: the contributor folder is "Name (id6)", with the last six characters of the id | FR13.8 | — (Phase 16) | unit |
+| U-260 | `archiveNames.test.js` | D1: an empty category or sign name falls back to the English title, then the id, never "untitled" | FR13.8 | — (Phase 16) | unit |
+| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the UTC date | FR13.8 | — (Phase 16) | unit |
+| U-262 | `archiveNames.test.js` | D1: one take's place: commons/<Name (id6)>/<Category>/<Sign>/<file> | FR13.8 | — (Phase 16) | unit |
+| U-263 | `googleDriveDriver.test.js` | D3: move() re-parents and renames a file with one files.update, keeping its Drive id | FR13.8 | — (Phase 16) | unit |
+| U-264 | `googleDriveDriver.test.js` | D3: move() does nothing for a file already in place with its name | FR13.8 | — (Phase 16) | unit |
+| U-265 | `googleDriveDriver.test.js` | D2: renameFolder() is one files.update with the new name | FR13.8 | — (Phase 16) | unit |
+| U-266 | `googleDriveDriver.test.js` | D3: removeFolderIfEmpty() deletes a folder of empty folders, and keeps one that holds a file | FR13.8 | — (Phase 16) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -441,7 +452,7 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-129 | `api-admin-submissions.test.js` | B5: bad filters are refused with 422 | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-130 | `api-admin-submissions.test.js` | B5: the CSV has exactly the export columns, one row per submission, and survives Urdu, commas and quotes | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-131 | `api-admin-submissions.test.js` | B5: the JSON export is an array of objects with the same columns, and honours the filters | FR13.6, FR13.8, SE-1 | B5 | integration |
-| I-132 | `api-admin-submissions.test.js` | B5: neither export holds a name or an email address | FR13.6, FR13.8, SE-1 | B5 | integration |
+| I-132 | `api-admin-submissions.test.js` | B5: neither export holds an email address, nor a name outside contributorFolder and archivePath | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-133 | `api-admin-submissions.test.js` | B5: an export with no matching rows is just the header, or an empty array | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-134 | `api-admin-submissions.test.js` | B5: each export writes one activity entry with the format and the filters | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-135 | `api-admin-submissions.test.js` | B5: an unknown format or a bad filter is refused with 422 | FR13.6, FR13.8, SE-1 | B5 | integration |
@@ -489,6 +500,20 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-177 | `api-submission-file.test.js` | FR13.7: a video longer than 10 minutes is refused with 422 | FR13.7 | — (Phase 14) | integration |
 | I-178 | `api-submission-file.test.js` | FR13.7: a file over MAX_FILE_UPLOAD_MB is refused with 413 and leaves no temporary file | FR13.7 | — (Phase 14) | integration |
 | I-179 | `api-submission-file.test.js` | FR13.8: an upload the client abandons half-way leaves no temporary file | FR13.8 | — (Phase 14) | integration |
+| I-180 | `api-admin-submission-delete.test.js` | E3: deletes the submission and its Drive file, and writes a submission.delete entry naming them | FR13.12, SE-1 | — (Phase 16) | integration |
+| I-181 | `api-admin-submission-delete.test.js` | E3: without the confirmation, or with a different id, nothing is deleted (422) | FR13.12, SE-10 | — (Phase 16) | integration |
+| I-182 | `api-admin-submission-delete.test.js` | E3: a Drive failure keeps the submission (502), so the pointer to the file is not lost | FR13.12 | — (Phase 16) | integration |
+| I-183 | `api-admin-submission-delete.test.js` | E3: an unknown submission is 404, and contributors cannot delete (403) | FR13.12, SE-1 | — (Phase 16) | integration |
+| I-184 | `api-drive-layout.test.js` | D1: commons/<Name (id6)>/<Category>/<Sign>/<slug>__take-NN__<date>, with readable folder names and take numbers | FR13.8 | — (Phase 16) | integration |
+| I-185 | `api-drive-layout.test.js` | D1: an Urdu-only sign title keeps its folder name, and the file name falls back to the video id | FR13.8 | — (Phase 16) | integration |
+| I-186 | `api-drive-layout.test.js` | D2: the contributor folder id is kept on the user, and a new name renames that one folder | FR13.8 | — (Phase 16) | integration |
+| I-187 | `api-drive-layout.test.js` | D2: a failed rename is logged and the take is still stored | FR13.8 | — (Phase 16) | integration |
+| I-188 | `api-drive-layout.test.js` | D1: the user's archive folder is never sent to the browser | FR13.8, SE-6 | — (Phase 16) | integration |
+| I-189 | `api-drive-layout.test.js` | D4: takeNumber and contributorFolder are export columns, and archivePath is the new path | FR13.6, FR13.8 | — (Phase 16) | integration |
+| I-190 | `api-drive-layout.test.js` | D4: the "by sign" CSV lists sign → contributor → take → Drive link, grouped by sign | FR13.6, FR13.8 | — (Phase 16) | integration |
+| I-191 | `api-drive-layout.test.js` | D4: an unknown view is refused | SE-10 | — (Phase 16) | integration |
+| I-192 | `api-drive-layout.test.js` | D3: a dry run changes nothing; --apply moves files (same Drive ids), sets archivePath and take numbers, removes empty old folders; a second run does nothing | FR13.8 | — (Phase 16) | integration |
+| I-193 | `api-drive-layout.test.js` | D3: a move that fails is reported and left as it was, and a folder that still holds a file is kept | FR13.8 | — (Phase 16) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -773,6 +798,8 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-77 | `apiClient.test.js` | API client: unreadable stored notifications read as none | — (API client, no SRS requirement) | — | integration |
 | FI-78 | `apiClient.test.js` | API client: a reference video and the demo video report upload progress when asked | FR13.11 | — (Phase 13) | integration |
 | FI-79 | `apiClient.test.js` | API client: an uploaded video file goes to /submissions/file with the declaration first and a generic file name | FR13.8 | — (Phase 14) | integration |
+| FI-80 | `AdminSubmissions.test.jsx` | E3: Delete asks first, naming the submission, then sends DELETE with the id repeated and removes the row | FR13.12 | — (Phase 16) | integration |
+| FI-81 | `AdminSubmissions.test.jsx` | E3: a failed delete keeps the row and says why | FR13.12 | — (Phase 16) | integration |
 
 ## 6. End-to-end tests — `e2e/tests/`
 

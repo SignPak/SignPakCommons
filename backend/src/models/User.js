@@ -32,6 +32,12 @@ const userSchema = new mongoose.Schema({
     acceptedAt: { type: Date, default: null },
     version: { type: String, default: null },
   },
+  // Phase 16 (D2): the contributor's archive folder ("Name (id6)") as it was last named: its Drive
+  // folder id (the path on the local driver) and that name, so a name change renames that one folder.
+  archiveFolder: {
+    id: { type: String, default: null },
+    name: { type: String, default: null },
+  },
   connections: {
     github: { type: String, default: null },
     linkedin: { type: String, default: null },
@@ -39,7 +45,7 @@ const userSchema = new mongoose.Schema({
 }, {
   timestamps: true,
   toJSON: jsonOptions((doc, ret) => {
-    for (const key of ['passwordHash', 'authVersion', 'updatedAt', 'lastDeviceId', 'emailVerificationCodeHash', 'emailVerificationExpiresAt', 'emailVerificationAttempts', 'emailVerificationSentAt', 'passwordResetCodeHash', 'passwordResetExpiresAt', 'passwordResetAttempts', 'passwordResetSentAt', 'failedLoginCount', 'lockedUntil', 'signupExpiresAt']) delete ret[key]
+    for (const key of ['passwordHash', 'authVersion', 'updatedAt', 'lastDeviceId', 'emailVerificationCodeHash', 'emailVerificationExpiresAt', 'emailVerificationAttempts', 'emailVerificationSentAt', 'passwordResetCodeHash', 'passwordResetExpiresAt', 'passwordResetAttempts', 'passwordResetSentAt', 'failedLoginCount', 'lockedUntil', 'signupExpiresAt', 'archiveFolder']) delete ret[key]
     return ret
   }),
 })

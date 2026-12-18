@@ -68,7 +68,7 @@ export const submissionRepo = {
     return { items, total, nextCursor: rows.length > limit ? String(items.at(-1)._id) : null }
   },
   /** B5: every submission matching `filter`, oldest first, read as a stream for the export. */
-  exportCursor: (filter) => Submission.find(filter).sort({ _id: 1 }).lean().cursor(),
+  exportCursor: (filter, sort = { _id: 1 }) => Submission.find(filter).sort(sort).lean().cursor(),
 
   /**
    * Atomically tries to start a cooldown window for (user, video). Returns true if this call

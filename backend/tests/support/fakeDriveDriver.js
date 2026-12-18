@@ -20,9 +20,9 @@ export function createFakeDriveDriver({ name = 'gdrive', rootFolderId = 'fake-ro
   const files = new Map()
   /** folder path -> folder id, mirroring the real driver's folder cache */
   const folders = new Map()
-  const calls = { init: 0, save: 0, stat: 0, read: 0, remove: 0 }
+  const calls = { init: 0, save: 0, stat: 0, read: 0, remove: 0, move: 0, rename: 0 }
 
-  const failOn = { save: null, stat: null, remove: null }
+  const failOn = { save: null, stat: null, remove: null, move: null, rename: null }
 
   const maybeFail = (operation) => {
     const trigger = failOn[operation]
@@ -32,16 +32,49 @@ export function createFakeDriveDriver({ name = 'gdrive', rootFolderId = 'fake-ro
     throw error ?? new Error(`Fake Drive driver was told to fail on ${operation}`)
   }
 
+  // Phase 16: the folder tree itself (id -> { name, parentId }), so folders can be renamed,
+  // looked up by name like Drive does, and removed. `folders` stays the path -> id view.
+  const tree = new Map()
+  let folderCount = 0
+  const childFolder = (parentId, name) => [...tree].find(([, node]) => node.parentId === parentId && node.name === name)?.[0]
+  const pathOf = (id) => {
+    const names = []
+    for (let current = id; current && current !== rootFolderId; current = tree.get(current)?.parentId) names.unshift(tree.get(current)?.name)
+    return `/${names.join('/')}`
+  }
+  const refreshPaths = () => {
+    folders.clear()
+    for (const id of tree.keys()) folders.set(pathOf(id), id)
+  }
+
   const folderIdFor = (folder) => {
     if (!folder) return rootFolderId
     let parent = rootFolderId
-    let cacheKey = ''
     for (const segment of String(folder).split('/').filter(Boolean)) {
-      cacheKey = `${cacheKey}/${segment}`
-      if (!folders.has(cacheKey)) folders.set(cacheKey, `folder-${folders.size + 1}`)
-      parent = folders.get(cacheKey)
+      let id = childFolder(parent, segment)
+      if (!id) {
+        folderCount += 1
+        id = `folder-${folderCount}`
+        tree.set(id, { name: segment, parentId: parent })
+        folders.set(pathOf(id), id)
+      }
+      parent = id
     }
     return parent
+  }
+  const findFolder = (folder) => {
+    let parent = rootFolderId
+    for (const segment of String(folder).split('/').filter(Boolean)) {
+      parent = childFolder(parent, segment)
+      if (!parent) return null
+    }
+    return parent
+  }
+  const removeIfEmpty = (id) => {
+    let empty = ![...files.values()].some((file) => file.parentId === id)
+    for (const [childId, node] of [...tree]) if (node.parentId === id && !removeIfEmpty(childId)) empty = false
+    if (empty) tree.delete(id)
+    return empty
   }
 
   return {
@@ -55,12 +88,18 @@ export function createFakeDriveDriver({ name = 'gdrive', rootFolderId = 'fake-ro
     get calls() { return calls },
     failOn,
 
+    get tree() { return tree },
+
     reset() {
       files.clear()
       folders.clear()
+      tree.clear()
+      folderCount = 0
       failOn.save = null
       failOn.stat = null
       failOn.remove = null
+      failOn.move = null
+      failOn.rename = null
       for (const key of Object.keys(calls)) calls[key] = 0
     },
 
@@ -108,6 +147,39 @@ export function createFakeDriveDriver({ name = 'gdrive', rootFolderId = 'fake-ro
       }
       const body = range ? file.body.subarray(range.start, range.end + 1) : file.body
       return Readable.from(body)
+    },
+
+    // Phase 16 (D2/D3): the same folder operations as the real driver.
+    async folderId(folder) { return folderIdFor(folder) },
+    async renameFolder(id, name) {
+      calls.rename += 1
+      maybeFail('rename')
+      const node = tree.get(id)
+      if (!node) { const error = new Error(`Fake Drive folder not found: ${id}`); error.code = 404; throw error }
+      node.name = name
+      refreshPaths()
+      for (const file of files.values()) if (file.parentId && tree.has(file.parentId)) file.folder = pathOf(file.parentId).slice(1)
+    },
+    async move(key, { folder, fileName }) {
+      calls.move += 1
+      maybeFail('move')
+      const file = files.get(key)
+      if (!file) { const error = new Error(`Fake Drive file not found: ${key}`); error.code = 404; throw error }
+      const parentId = folderIdFor(folder)
+      if (file.parentId === parentId && file.fileName === fileName) return { key, moved: false }
+      Object.assign(file, { parentId, folder, fileName })
+      return { key, moved: true }
+    },
+    async removeFolderIfEmpty(folder) {
+      const id = findFolder(folder)
+      if (!id) return false
+      const removed = removeIfEmpty(id)
+      refreshPaths()
+      return removed
+    },
+    async listFolders(folder) {
+      const id = findFolder(folder)
+      return id ? [...tree].filter(([, node]) => node.parentId === id).map(([, node]) => node.name) : []
     },
 
     async remove(key) {

@@ -68,7 +68,7 @@ test('B5: an admin downloads the CSV export, and its rows match the submissions 
 
   expect(text.charCodeAt(0)).toBe(0xfeff)
   const [header, ...lines] = text.slice(1).trimEnd().split('\r\n').map((line) => line.split(','))
-  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source'])
+  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'takeNumber', 'contributorFolder', 'source'])
   const rows = lines.map((line) => Object.fromEntries(header.map((name, i) => [name, line[i]])))
   expect(rows.map((row) => row.submissionId).sort()).toEqual(made.map((item) => item.id).sort())
   for (const item of made) {
