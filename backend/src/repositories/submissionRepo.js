@@ -16,6 +16,8 @@ export const submissionRepo = {
   /** Every submission of one contributor, with the stored-file pointer (C3 deletion). */
   allForUser: (userId) => Submission.find({ user: userId }),
   removeMany: (ids) => Submission.deleteMany({ _id: { $in: ids } }),
+  /** Phase 16 (E3): one submission, by an admin. */
+  removeOne: (id) => Submission.deleteOne({ _id: id }),
 
   /**
    * One page of a contributor's submissions, newest first. The cursor is the last `_id` of the

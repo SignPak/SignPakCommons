@@ -88,6 +88,8 @@ export const apiRoutes = {
     // B5: every submission, a page at a time, and the export for the ML team.
     submissions: ({ categoryId, videoId, userId, from, to, limit, cursor } = {}) => `${API_BASE}/admin/submissions${qs({ categoryId, videoId, userId, from, to, limit, cursor })}`,
     exportSubmissions: ({ categoryId, videoId, userId, from, to, format } = {}) => `${API_BASE}/admin/submissions/export${qs({ format, categoryId, videoId, userId, from, to })}`,
+    // Phase 16 (E3): one submission, permanently; the id is repeated in ?confirm=.
+    removeSubmission: (id) => `${API_BASE}/admin/submissions/${encodeURIComponent(id)}${qs({ confirm: id })}`,
     // S7: the activity log.
     audit: ({ page, limit, actor, action } = {}) => `${API_BASE}/admin/audit${qs({ page, limit, actor, action })}`,
   },

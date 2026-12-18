@@ -31,4 +31,6 @@ export const AUDIT_ACTIONS = [
   'message.status',
   'admin.promote', 'admin.demote',
   'submissions.export',
+  // Phase 16 (E3): an admin permanently deleted one submission and its stored file.
+  'submission.delete',
 ]

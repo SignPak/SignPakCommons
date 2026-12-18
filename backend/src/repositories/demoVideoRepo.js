@@ -7,7 +7,7 @@ export const demoVideoRepo = {
   replace: (data) => DemoVideo.findOneAndReplace(
     { _id: CURRENT },
     { _id: CURRENT, ...data },
-    { new: true, upsert: true, runValidators: true },
+    { returnDocument: 'after', upsert: true, runValidators: true },
   ),
   remove: () => DemoVideo.findByIdAndDelete(CURRENT),
 }

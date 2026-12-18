@@ -102,6 +102,8 @@ const matrix = {
   // B5: the submissions list and the ML export are for admins only.
   'GET /api/v1/admin/submissions': [401, 403, 401, OPEN],
   'GET /api/v1/admin/submissions/export': [401, 403, 401, OPEN],
+  // Phase 16 (E3): deleting one submission is for admins only.
+  'DELETE /api/v1/admin/submissions/:id': [401, 403, 401, OPEN],
   'GET /api/v1/admin/messages': [401, 403, 401, OPEN],
   'PATCH /api/v1/admin/messages/:id': [401, 403, 401, OPEN],
 }

@@ -18,6 +18,8 @@ export const adminController = {
   userSubmissions: asyncHandler(async (req, res) => ok(res, await submissionService.pageForUser(req.params.id, req.query))),
   removeUserSubmissions: asyncHandler(async (req, res) => ok(res, await submissionService.removeAllForUser(req.params.id, req.user, { requestMessageId: req.query.requestMessageId ?? null }))),
   deletionLookup: asyncHandler(async (req, res) => ok(res, await deletionLookupService.find(req.query))),
+  // Phase 16 (E3): one submission, permanently.
+  removeSubmission: asyncHandler(async (req, res) => ok(res, await submissionService.removeOne(req.params.id, req.user, req.query))),
   // B5: the admin submissions list and the ML export.
   submissions: asyncHandler(async (req, res) => ok(res, await submissionService.adminPage(req.query))),
   exportSubmissions: asyncHandler(async (req, res) => {

@@ -959,6 +959,23 @@ export const openapi = {
         },
       },
     },
+    '/admin/submissions/{id}': {
+      parameters: [idParameter],
+      delete: {
+        tags: ['Admin'],
+        summary: 'Permanently delete one submission and its stored file (Phase 16, E3)',
+        description: 'confirm must repeat the submission id. The stored file is removed first; if that fails the answer is 502 and the submission is kept. Writes one submission.delete activity entry.',
+        security: adminSecurity,
+        parameters: [{ name: 'confirm', in: 'query', required: true, description: 'The same submission id, typed again.', schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } }],
+        responses: {
+          200: jsonResponse('Deleted', { type: 'object', properties: { deleted: { type: 'integer' }, id: { type: 'string' } } }),
+          ...adminErrors,
+          404: errorResponse,
+          422: errorResponse,
+          502: errorResponse,
+        },
+      },
+    },
     '/admin/audit': {
       get: {
         tags: ['Admin'],

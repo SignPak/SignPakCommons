@@ -66,13 +66,13 @@ export const userRepo = {
   updatePendingSignup: (id, expectedVersion, fields) => User.findOneAndUpdate(
     pendingAt(id, expectedVersion),
     { $set: fields, $inc: { authVersion: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).select(OTP_FIELDS),
   /** Consent: finishes the sign-up the token was issued for. */
   completePendingSignup: (id, version, { consent }) => User.findOneAndUpdate(
     pendingAt(id, version),
     { $set: { emailVerified: true, consent, signupExpiresAt: null } },
-    { new: true },
+    { returnDocument: 'after' },
   ),
   /** Decline: removes the sign-up the token was issued for. */
   removePendingSignup: (id, version) => User.deleteOne(pendingAt(id, version)),
@@ -84,7 +84,7 @@ export const userRepo = {
    */
   async recordFailedLogin(id, { attempts, lockMs, now = new Date() }) {
     await User.updateOne({ _id: id, lockedUntil: { $ne: null, $lte: now } }, { $set: { lockedUntil: null, failedLoginCount: 0 } })
-    const user = await User.findOneAndUpdate({ _id: id }, { $inc: { failedLoginCount: 1 } }, { new: true }).select(LOCKOUT_FIELDS)
+    const user = await User.findOneAndUpdate({ _id: id }, { $inc: { failedLoginCount: 1 } }, { returnDocument: 'after' }).select(LOCKOUT_FIELDS)
     if (!user || user.failedLoginCount < attempts) return { locked: false }
     const lockedUntil = new Date(now.getTime() + lockMs)
     await User.updateOne({ _id: id }, { $set: { lockedUntil, failedLoginCount: 0 } })

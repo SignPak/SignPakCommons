@@ -38,11 +38,16 @@ export const SCALE_FILTER = `scale=w='if(lte(iw,ih),trunc(min(${SHORT_SIDE},iw)/
 /** Test seam: the tests replace spawn with fake child processes. */
 export const mediaTools = { spawn }
 
-export const probeArgs = (input) => ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', input]
+// Phase 16 (E1): both tools may open local files only, never a URL or another protocol named
+// inside an uploaded file (an HLS playlist or concat list pointing elsewhere, for example).
+export const PROTOCOL_WHITELIST = ['-protocol_whitelist', 'file']
+
+export const probeArgs = (input) => ['-v', 'error', ...PROTOCOL_WHITELIST, '-print_format', 'json', '-show_streams', '-show_format', input]
 
 export const transcodeArgs = (input, output) => [
   '-hide_banner', '-nostdin', '-loglevel', 'error', '-y',
   '-threads', TRANSCODE_THREADS, // decoding
+  ...PROTOCOL_WHITELIST, // an input option: it applies to the file that follows
   '-i', input,
   '-map', '0:v:0', // the first video stream only...
   '-an', '-sn', '-dn', // ...so no audio, subtitles or data streams

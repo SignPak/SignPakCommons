@@ -26,6 +26,10 @@ export default function AdminSubmissions() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  // Phase 16 (E3): the row being deleted, its confirmation, and the result.
+  const [deleting, setDeleting] = useState(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleted, setDeleted] = useState('')
 
   // Only the filters that are set, in the shape the API takes.
   const query = useMemo(() => {
@@ -65,11 +69,26 @@ export default function AdminSubmissions() {
     } finally { setLoadingMore(false) }
   }
 
+  async function confirmDelete() {
+    setDeleteBusy(true)
+    setError('')
+    try {
+      await api.admin.removeSubmission(deleting.submissionId)
+      setRows((current) => current.filter((item) => item.submissionId !== deleting.submissionId))
+      setTotal((current) => Math.max(0, current - 1))
+      setDeleted(`Deleted the submission of “${deleting.videoTitle || 'Removed video'}” by ${deleting.contributorName}.`)
+      setDeleting(null)
+    } catch (cause) {
+      setError(cause.message || 'The submission could not be deleted.')
+    } finally { setDeleteBusy(false) }
+  }
+
   const videoChoices = videos.filter((video) => !filters.categoryId || video.categoryId === filters.categoryId)
   const exportLink = (format) => (invalidRange ? undefined : adminExportUrl({ ...query, format }))
 
   return <>
     {error && <Alert tone="error">{error}</Alert>}
+    {deleted && <Alert tone="success">{deleted}</Alert>}
     <section className="panel">
       <SectionHeading
         eyebrow="Submissions"
@@ -97,7 +116,7 @@ export default function AdminSubmissions() {
       <p className="panel-note">{loading ? 'Loading…' : `${total} ${total === 1 ? 'submission' : 'submissions'}`}</p>
       {loading ? <p className="empty-note">Loading submissions…</p> : rows.length ? <div className="table-wrap">
         <table className="table admin-submission-table">
-          <thead><tr><th>Submitted</th><th>Contributor</th><th>Video</th><th>Category</th><th>Trim</th><th>Mirrored</th><th>Size</th></tr></thead>
+          <thead><tr><th>Submitted</th><th>Contributor</th><th>Video</th><th>Category</th><th>Trim</th><th>Mirrored</th><th>Size</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{rows.map((row) => <tr key={row.submissionId} data-testid={`submission-${row.submissionId}`}>
             <td>{formatDate(row.submittedAt)}</td>
             <td>{row.contributorName}</td>
@@ -106,9 +125,22 @@ export default function AdminSubmissions() {
             <td>{seconds(row.trimStart)} – {seconds(row.trimEnd)}</td>
             <td>{row.mirrored ? <Badge>Mirrored</Badge> : 'No'}</td>
             <td>{formatBytes(row.size || 0)}</td>
+            <td><button type="button" className="link-danger" onClick={() => { setDeleted(''); setDeleting(row) }} aria-label={`Delete the submission of ${row.videoTitle || 'a removed video'}, ${formatDate(row.submittedAt)}`}>Delete</button></td>
           </tr>)}</tbody>
         </table>
       </div> : <p className="empty-note">No submissions match these filters.</p>}
+
+      {deleting && <div className="confirm admin-delete-confirm" role="alertdialog" aria-labelledby="delete-submission-title" aria-describedby="delete-submission-body">
+        <p id="delete-submission-title"><b>Delete this submission permanently?</b></p>
+        <p id="delete-submission-body">
+          “{deleting.videoTitle || 'Removed video'}” by {deleting.contributorName}, submitted {formatDate(deleting.submittedAt)} (ID {deleting.submissionId}).
+          The recording is removed from Google Drive and can't be restored. The activity log keeps a record.
+        </p>
+        <div className="confirm-actions">
+          <Button variant="danger" onClick={confirmDelete} disabled={deleteBusy}>{deleteBusy ? 'Deleting…' : 'Delete permanently'}</Button>
+          <Button variant="outline" onClick={() => setDeleting(null)} disabled={deleteBusy}>Cancel</Button>
+        </div>
+      </div>}
 
       {nextCursor && !loading && <div className="admin-load-more">
         <span className="panel-note">Showing {rows.length} of {total}</span>

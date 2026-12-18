@@ -251,6 +251,29 @@ export const submissionService = {
   },
 
   /**
+   * Phase 16 (E3): an admin permanently deletes one submission (pre-launch test takes, for
+   * example). `confirm` must repeat the id. The stored file goes first; if it can't be removed the
+   * request fails (502) and the document is kept, so the pointer to the file is never lost. Writes
+   * one submission.delete activity entry naming what was deleted.
+   */
+  async removeOne(id, admin, { confirm } = {}) {
+    if (String(confirm) !== String(id)) throw validationError({ confirm: 'Type the submission ID to confirm.' })
+    const submission = await submissionRepo.findById(id)
+    if (!submission) throw notFound('That submission does not exist.')
+    await storageService.remove(submission.recording)
+    await submissionRepo.removeOne(submission._id)
+    const video = await videoRepo.findById(submission.video).catch(() => null)
+    await auditService.record({
+      actor: admin, action: 'submission.delete', targetType: 'submission', targetId: String(submission._id),
+      meta: {
+        videoId: String(submission.video), title: video?.title ?? null, userId: String(submission.user),
+        driveFileId: submission.recording?.key ?? null, archivePath: submission.recording?.archivePath ?? null, source: submission.source ?? SUBMISSION_SOURCES.CAMERA,
+      },
+    })
+    return { deleted: 1, id: String(submission._id) }
+  },
+
+  /**
    * C3: deletes every recording of one contributor (a deletion request, FR13.13): each stored
    * file, then its Submission document, then the contributor's cooldowns, and writes a
    * DeletionLog. A file that can't be removed is reported and its document is kept, so the

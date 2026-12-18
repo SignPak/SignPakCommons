@@ -272,6 +272,8 @@ export const api = {
     async stats(query = {}) { return request(apiRoutes.admin.stats(await validate('statsQuerySchema', query))) },
     /** B5: one page of submissions with the export fields and the contributor's name. */
     async submissions(query = {}) { return request(apiRoutes.admin.submissions(await validate('adminSubmissionsQuerySchema', query))) },
+    /** Phase 16 (E3): deletes one submission and its stored file. */
+    async removeSubmission(id) { return request(apiRoutes.admin.removeSubmission(id), { method: 'DELETE' }) },
     // B5: the export's URL is built synchronously for a link, so it lives in services/adminExport.js.
     /** S7: one page of the activity log, `{ entries, page, limit, total }`, newest first. */
     async audit(query = {}) { return request(apiRoutes.admin.audit(await validate('auditQuerySchema', query))) },

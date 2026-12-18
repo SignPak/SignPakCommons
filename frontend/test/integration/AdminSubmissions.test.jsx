@@ -122,3 +122,41 @@ describe('Admin → Submissions against a mocked API', () => {
     expect(screen.getByText('Download CSV').getAttribute('href'), 'no export link while the range is invalid').toBeNull()
   })
 })
+
+describe('Phase 16 (E3): deleting one submission', () => {
+  it('E3: Delete asks first, naming the submission, then sends DELETE with the id repeated and removes the row', async () => {
+    const deletes = []
+    server.use(http.delete('*/api/v1/admin/submissions/:id', ({ request, params }) => {
+      deletes.push({ id: params.id, confirm: new URL(request.url).searchParams.get('confirm') })
+      return HttpResponse.json({ data: { deleted: 1, id: params.id } })
+    }))
+    renderPage()
+    const first = await screen.findByTestId(`submission-${row(1).submissionId}`)
+    fireEvent.click(within(first).getByRole('button', { name: /^Delete the submission of Bread, / }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog.textContent).toContain('“Bread” by Sara Ahmed')
+    expect(dialog.textContent).toContain(row(1).submissionId)
+    expect(deletes).toEqual([])
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(deletes).toEqual([])
+
+    fireEvent.click(within(first).getByRole('button', { name: /Delete the submission of Bread/ }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete permanently' }))
+    await waitFor(() => expect(screen.queryByTestId(`submission-${row(1).submissionId}`)).toBeNull())
+    expect(deletes).toEqual([{ id: row(1).submissionId, confirm: row(1).submissionId }])
+    expect(screen.getByText('Deleted the submission of “Bread” by Sara Ahmed.')).toBeTruthy()
+    expect(screen.getByText('2 submissions')).toBeTruthy()
+  })
+
+  it('E3: a failed delete keeps the row and says why', async () => {
+    server.use(http.delete('*/api/v1/admin/submissions/:id', () => HttpResponse.json({ error: { code: 'STORAGE_ERROR', message: 'The video could not be stored. Try again later.' } }, { status: 502 })))
+    renderPage()
+    const first = await screen.findByTestId(`submission-${row(1).submissionId}`)
+    fireEvent.click(within(first).getByRole('button', { name: /Delete the submission of Bread/ }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete permanently' }))
+    expect(await screen.findByText(/could not be/)).toBeTruthy()
+    expect(screen.getByTestId(`submission-${row(1).submissionId}`)).toBeTruthy()
+  })
+})

@@ -31,6 +31,12 @@ export const removeSubmissionsQuerySchema = z.object({
   requestMessageId: objectId('message ID').optional(),
 })
 
+// Phase 16 (E3): DELETE /admin/submissions/:id?confirm=<the same id>. The id is typed twice, so a
+// mistaken or replayed call with only the path can never delete a submission.
+export const removeSubmissionQuerySchema = z.object({
+  confirm: objectId('confirmation'),
+})
+
 // C3: DELETE /admin/users/:id?withRecordings=true also deletes the recordings.
 export const removeUserQuerySchema = z.object({
   withRecordings: queryBoolean.optional().default(false),
