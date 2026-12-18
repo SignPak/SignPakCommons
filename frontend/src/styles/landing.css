@@ -10,7 +10,7 @@
   /* Phase 16 (C1): a shorter hero, so the whole landing page is under 3 phone screens and 2 desktop ones. */
   .hero-inner { @apply grid grid-cols-1 items-center gap-8 py-8 lg:min-h-[560px] lg:gap-10 lg:grid-cols-[1.05fr_.95fr] lg:py-14; }
   /* C4: on a wide screen "Contribute for a" fits the hero column on one line. */
-  .hero .display-xl { @apply lg:text-[5rem]; }
+  .hero .display-xl { @apply lg:text-[clamp(3.5rem,5.6vw,5rem)]; } /* "Contribute for a" on one line in Barlow Condensed from 1024 px */
   .hero .nowrap { white-space: nowrap; }
   .hero-copy { @apply mt-6 max-w-md text-lg leading-relaxed; color: rgb(255 255 255 / 0.84); }
   .hero-actions { @apply mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center; }

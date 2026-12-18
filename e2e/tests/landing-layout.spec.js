@@ -38,6 +38,10 @@ test('C3: the cyan circle sits behind the hero photo, not on it', async ({ page 
   }
 })
 
+// The E2E runs stub Google Fonts, so the heading is drawn in the machine's fallback font, not
+// Barlow Condensed (narrow): Windows' fallback fits "Contribute for a" on one line, Linux's
+// DejaVu Sans (much wider) does not. So the line count is not asserted; what must hold in any
+// font is that "a" never stands alone, "purpose." is the last line, and nothing leaves the column.
 test('C4: "Contribute for a purpose." keeps "for a" together and "purpose." on its own last line at 1280, 1440 and 1920 wide', async ({ page }, testInfo) => {
   const found = {}
   for (const width of [1280, 1440, 1920, 360]) {
@@ -60,7 +64,8 @@ test('C4: "Contribute for a purpose." keeps "for a" together and "purpose." on i
     found[width] = lines.join(' / ')
     // Two lines where the column is wide enough, three on a narrow phone; never a lone "a".
     expect([['Contribute for a', 'purpose.'], ['Contribute', 'for a', 'purpose.']], `${width} px`).toContainEqual(lines)
-    if (width >= 1280) expect(lines, `${width} px`).toHaveLength(2)
+    const overflow = await page.getByRole('heading', { level: 1 }).evaluate((heading) => heading.scrollWidth - heading.clientWidth)
+    expect(overflow, `${width} px: the title is wider than its column`).toBeLessThanOrEqual(1)
   }
   testInfo.annotations.push({ type: 'hero lines', description: JSON.stringify(found) })
 })

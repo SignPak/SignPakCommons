@@ -28,8 +28,8 @@ Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never r
   aspect ratio) at its widest zoom; the fallback crop is 3:4 instead of 9:16 and runs only for a
   landscape picture on an upright phone; the preview is no longer cropped. `?camdebug=1` shows
   what the camera sends.
-- **Landing page** cut to the hero, How it works, the live counts and one call to action (2342 px
-  tall at 360×800, was 7576; 1488 px at 1440×900, was 4716). **About, Policy and Contact** are
+- **Landing page** cut to the hero, How it works, the live counts and one call to action (1996 px
+  tall at 360×800, was 7576; 1484 px at 1440×900, was 4716). **About, Policy and Contact** are
   pages of their own; the old `/#about`, `/#policy`, `/#contact` links open them. The perks
   section (certificates, profile links, credits) is gone.
 - **Phones:** every link, label and button is 44 px to tap, no text is under 14 px, fields are

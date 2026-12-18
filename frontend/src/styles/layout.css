@@ -63,7 +63,9 @@
 
   /* Footer */
   .site-footer { background-color: var(--feature); color: #fff; }
-  .site-footer-grid { @apply grid grid-cols-1 gap-12 py-16 md:grid-cols-[1.4fr_.8fr_.8fr]; }
+  /* Phase 16 (C1): on a phone the two link columns sit side by side, under the brand. */
+  .site-footer-grid { @apply grid grid-cols-2 gap-x-6 gap-y-8 py-10 md:grid-cols-[1.4fr_.8fr_.8fr] md:gap-12 md:py-16; }
+  .site-footer-grid > :first-child { @apply col-span-2 md:col-span-1; }
   .site-footer-copy { @apply mt-5 max-w-xs text-base leading-relaxed; color: rgb(255 255 255 / 0.78); }
   .footer-title { @apply mb-5 font-ui text-[0.8125rem] font-bold uppercase tracking-[.14em] text-turquoise; }
   .footer-links { @apply grid gap-3 text-base; color: rgb(255 255 255 / 0.85); }
@@ -89,7 +91,7 @@
     .footer-links { @apply gap-0; }
     .footer-links a { @apply inline-flex min-h-11 min-w-11 items-center; }
     .faq-item summary { @apply min-h-11; }
-    :where(main, footer) :where(p, li, dd) > a:not(.btn) { padding-block: 0.8125rem; }
+    :where(main, footer) :where(p, li, dd) > a:not(.btn) { padding-block: 0.9375rem; } /* 46 px or more with any font */
     .eyebrow, .footer-title { font-size: 0.875rem; }
   }
 }

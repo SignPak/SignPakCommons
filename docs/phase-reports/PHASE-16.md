@@ -94,9 +94,9 @@ trim adds one drag (Trim, drag, Done on a phone). Measured by the B7 tests: desk
 | C1 | The landing page keeps the hero, a 3-step **How it works**, the live counts and **one** call to action. **`/about`, `/policy`, `/contact`** are real pages, in the header and the footer; `paths.about/policy/contact` point at them and the old `/#about`, `/#policy`, `/#contact` links redirect to them (Landing). |
 | C2 | "Get credited for your impact" and its Connect Profiles, Project Accomplishments and Certificate of Appreciation cards are gone; the FAQ never mentioned them (a test checks both). The profile page's GitHub/LinkedIn fields are a built feature and stay. |
 | C3 | The cyan circle sits **behind** the photo's corner (z-order), so it no longer covers the photo. |
-| C4 | "for a" is a no-wrap span (a no-break space drew a wide gap in some fonts) and every display heading uses `text-wrap: balance`; the hero title is capped at 80 px on wide screens. Two lines, "Contribute for a / purpose.", at 360, 1280, 1440 and 1920 in all three engines. |
+| C4 | "for a" is a no-wrap span (a no-break space drew a wide gap in some fonts) and every display heading uses `text-wrap: balance`; on wide screens the hero title is `clamp(3.5rem, 5.6vw, 5rem)`, so in the site's font (Barlow Condensed) it is two lines, "Contribute for a / purpose.", at 1280, 1440 and 1920. The E2E test can't load that font (Google Fonts are stubbed), so it checks what holds in any font: "for a" together, "purpose." alone on the last line, nothing wider than the column (Windows' fallback gives two lines, Linux's DejaVu three). |
 | C5 | The contact page's copy no longer mentions deletion; the deletion wording shows only for that topic, and on a phone it waits behind **"What happens next?"**. Signed-in contributors start on **General inquiry**. |
-| C6 | On a phone: the logo, Back, breadcrumb, menu, footer and inline (FAQ) links, FAQ questions and checkbox labels are at least 44×44 px (inline links get a taller tap area that does not move the text); no text under 14 px (eyebrows, footer titles, the status pill, the marquee were 12–13 px); the sort menu is 16 px. |
+| C6 | On a phone: the logo, Back, breadcrumb, menu, footer and inline (FAQ) links, FAQ questions and checkbox labels are at least 44×44 px (inline links get a 15 px taller tap area above and below that does not move the text, 46 px or more in any font); no text under 14 px (eyebrows, footer titles, the status pill, the marquee were 12–13 px); the sort menu is 16 px. |
 | C7 | Signed-in pages at 360 and 412: no sideways scrolling (tested); `display-xl` is `clamp(2.5rem, 11vw, 3.25rem)` on phones; the upload corner is at the top on narrow screens and in the camera view, bottom-left on wide ones, so it never covers Record or Submit & next (the B7 tests check nothing covers a control where it is pressed); bottom safe-area padding; admin buttons and fields are 44 px on phones and every admin table scrolls in its own box (tested on all seven admin pages). |
 | C8 | `npm run screens` in `e2e/` (`playwright.screens.config.js`, not part of the gate) saves the screenshots below. |
 | C9 | The owner's video feedback, item by item, below. |
@@ -105,11 +105,13 @@ trim adds one drag (Trim, drag, Done on a phone). Measured by the B7 tests: desk
 
 | Size | Before | After | Limit |
 | --- | ---: | ---: | ---: |
-| 360×800 | 7576 px (9.5 screens) | 2342 px (2.9 screens; Firefox 2386) | < 3 screens (2400) |
-| 1440×900 | 4716 px (5.2 screens) | 1488 px (1.7 screens) | < 2 screens (1800) |
+| 360×800 | 7576 px (9.5 screens) | 1996 px (2.5 screens); 2161 px with a wide fallback font | < 3 screens (2400) |
+| 1440×900 | 4716 px (5.2 screens) | 1484 px (1.6 screens); 1535 px with a wide fallback font | < 2 screens (1800) |
 
-Measured by E2E `C1` with the E2E font stub (the site fonts are not downloaded in tests); the
-360 px margin is small, so the real fonts are worth a look on a phone.
+Measured by E2E `C1` with the E2E font stub (the site fonts are not downloaded in tests). The
+first CI run, on Linux, measured 2425 px at 360×800 (DejaVu Sans is much wider than Windows'
+fallback); the footer's two link columns now sit side by side on a phone, which leaves room in
+any font.
 
 ### C9, the owner's video feedback
 
@@ -271,7 +273,7 @@ Sign in as a contributor on each phone, with a category that has at least three 
 | Frontend `build` / `check:bundle` | main chunk 269.83 kB (limit 300 kB) |
 | Docker image (`check-docker-image.sh`) | all checks passed |
 | `npm audit --omit=dev --audit-level=high` | backend 0 high (1 moderate, semver), frontend 0, e2e 0 |
-| E2E full suite (`npm run e2e`): three desktop browsers and both phones | **140 cases: 131 passed, 9 skipped (Chromium-only specs in the other browsers), 0 failed.** Earlier full runs: 123 passed / 8 failed (an export test still expecting no names, the player title with a wide font, admin buttons and a long test label on phones; all fixed), then 130 passed / 1 failed (WebKit measured Admin → Activity's Next button half-faded: buttons no longer transition opacity, so an enabled button never shows below 4.5:1) |
+| E2E full suite (`npm run e2e`): three desktop browsers and both phones | **140 cases: 131 passed, 9 skipped (Chromium-only specs in the other browsers), 0 failed** locally. The first CI run (Linux) failed 6 font-dependent checks: the landing height (2425 px with DejaVu), the hero's line count and inline links at 42 px; fixed as described under C1, C4 and C6, and checked locally with a wide font forced. Earlier full runs: 123 passed / 8 failed (an export test still expecting no names, the player title with a wide font, admin buttons and a long test label on phones; all fixed), then 130 passed / 1 failed (WebKit measured Admin → Activity's Next button half-faded: buttons no longer transition opacity, so an enabled button never shows below 4.5:1) |
 
 **Vite security update (found by the gate):** GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0–8.3.6). Updated to **8.3.8** with npm 10 and `--before=2026-12-04` (`~8.3.8`), and the floor test raised to 8.3.7. Vite 8.4.1 was tried first but grew the main chunk to 321 kB (over the limit), so the patched 8.3 line is used.
 
