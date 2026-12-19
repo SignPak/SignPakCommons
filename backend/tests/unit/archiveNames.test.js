@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import {
-  archiveLocation, asciiSlug, contributorFolderName, contributorFolderOf, folderName, itemFolderName, shortId, signSlug, takeFileName,
+  archiveDay, archiveLocation, asciiSlug, contributorFolderName, DEFAULT_ARCHIVE_TIMEZONE, contributorFolderOf, folderName, itemFolderName, shortId, signSlug, takeFileName,
 } from '../../src/utils/archiveNames.js'
 
 const user = { _id: '64b7f0c2a1b2c3d4e5a1b2c3', firstName: 'Ayesha', surname: 'Khan' }
@@ -33,8 +33,9 @@ describe('D1: archive folder and file names', () => {
     assert.equal(asciiSlug('Café au lait'), 'cafe_au_lait')
   })
 
-  test('D1: the file name carries the sign, a two-digit take number and the UTC date', () => {
-    assert.equal(takeFileName({ slug: 'hello', takeNumber: 1, date: '2026-12-15T23:30:00Z', ext: '.mp4' }), 'hello__take-01__2026-12-15.mp4')
+  test('D1: the file name carries the sign, a two-digit take number and the date in Pakistan', () => {
+    // Phase 16.1: 23:30 UTC is 04:30 the next morning in Pakistan (it was the UTC day, the 15th).
+    assert.equal(takeFileName({ slug: 'hello', takeNumber: 1, date: '2026-12-15T23:30:00Z', ext: '.mp4' }), 'hello__take-01__2026-12-16.mp4')
     assert.equal(takeFileName({ slug: 'hello', takeNumber: 12, date: new Date('2026-12-18T01:00:00Z'), ext: '.webm' }), 'hello__take-12__2026-12-18.webm')
   })
 
@@ -52,5 +53,14 @@ describe('D1: archive folder and file names', () => {
     assert.equal(contributorFolderOf('commons/64b7f0c2a1b2c3d4e5a1b2c3_0/greetings/hello/hello.webm'), '64b7f0c2a1b2c3d4e5a1b2c3_0', 'an old path names its old folder')
     assert.equal(contributorFolderOf(null), null)
     assert.equal(contributorFolderOf('videos/x.mp4'), null)
+  })
+
+  test('T1: the day is Pakistan\'s (Asia/Karachi, UTC+5) by default, or the given ARCHIVE_TIMEZONE', () => {
+    assert.equal(DEFAULT_ARCHIVE_TIMEZONE, 'Asia/Karachi')
+    assert.equal(archiveDay('2026-12-18T20:30:00Z'), '2026-12-19', '01:30 on the 19th in Pakistan')
+    assert.equal(archiveDay('2026-12-18T18:00:00Z'), '2026-12-18', '23:00 on the 18th in Pakistan')
+    assert.equal(archiveDay('2026-12-18T20:30:00Z', 'UTC'), '2026-12-18')
+    assert.equal(takeFileName({ slug: 'hello', takeNumber: 3, date: '2026-12-18T20:30:00Z', ext: '.webm' }), 'hello__take-03__2026-12-19.webm')
+    assert.equal(takeFileName({ slug: 'hello', takeNumber: 3, date: '2026-12-18T20:30:00Z', ext: '.webm', timeZone: 'UTC' }), 'hello__take-03__2026-12-18.webm')
   })
 })

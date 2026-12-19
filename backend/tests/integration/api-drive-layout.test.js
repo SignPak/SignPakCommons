@@ -22,7 +22,8 @@ let admin, contributor, mongoose, sara, greetings, hello, urduOnly
 let restoreStorage = () => {}
 after(() => restoreStorage())
 
-const today = () => new Date().toISOString().slice(0, 10)
+// Phase 16.1: take file names carry the day in Pakistan (ARCHIVE_TIMEZONE, Asia/Karachi by default).
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date())
 const id6 = (id) => String(id).slice(-6)
 const clearCooldowns = () => mongoose.models.SubmissionCooldown.deleteMany({})
 const submit = async (video) => {
@@ -233,6 +234,15 @@ describe('D3: migrating the old layout (scripts/migrateDriveLayout.js)', () => {
     const plan = await planMigration(models)
     assert.deepEqual(plan.map((row) => row.takeNumber), [1, 3], 'the numbered take keeps 3; it is not renumbered to 2')
     assert.match(plan[1].newPath, /good_morning__take-03__2026-12-10\.webm$/)
+  })
+
+  test('T3: the migration names files by the day in Pakistan, as new takes are: 20:30 UTC on the 30th is the 1st', async () => {
+    const { planMigration } = await import('../../scripts/migrateDriveLayout.js')
+    await oldTake(hello, 0, new Date('2026-11-30T20:30:00Z'))
+    const [row] = await planMigration(mongoose.models, { timeZone: 'Asia/Karachi' })
+    assert.match(row.newPath, /good_morning__take-01__2026-12-01\.webm$/)
+    const [utc] = await planMigration(mongoose.models, { timeZone: 'UTC' })
+    assert.match(utc.newPath, /good_morning__take-01__2026-11-30\.webm$/)
   })
 
   test('M1: --limit 1 moves only the first file; the rest is reported "would move", and a later run moves it', async () => {

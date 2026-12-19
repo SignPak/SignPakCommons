@@ -239,3 +239,30 @@ test('FR13.8: TRANSCODE_CONCURRENCY defaults to 1 and takes 1 to 4; ffmpeg and f
     assert.match(result.stderr, /TRANSCODE_CONCURRENCY/)
   }
 })
+
+/** env.ARCHIVE_TIMEZONE from a child process, or the error (Phase 16.1). */
+function loadArchiveTimezone(overrides) {
+  const script = 'const { env } = await import("./src/config/env.js"); console.log(JSON.stringify(env.ARCHIVE_TIMEZONE))'
+  try {
+    const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, ...PRODUCTION_ENV, ...overrides },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return { status: 0, zone: JSON.parse(stdout.trim()), stderr: '' }
+  } catch (error) {
+    return { status: error.status ?? 1, zone: null, stderr: error.stderr ?? '' }
+  }
+}
+
+test('T2: ARCHIVE_TIMEZONE defaults to Asia/Karachi, takes any IANA zone or UTC, and refuses anything else', () => {
+  assert.equal(loadArchiveTimezone({}).zone, 'Asia/Karachi')
+  assert.equal(loadArchiveTimezone({ ARCHIVE_TIMEZONE: 'Europe/London' }).zone, 'Europe/London')
+  assert.equal(loadArchiveTimezone({ ARCHIVE_TIMEZONE: 'UTC' }).zone, 'UTC')
+  for (const bad of ['Pakistan', 'Asia/Lahore', '+05:00']) {
+    const result = loadArchiveTimezone({ ARCHIVE_TIMEZONE: bad })
+    assert.equal(result.status, 1, bad)
+    assert.match(result.stderr, /ARCHIVE_TIMEZONE must be an IANA time zone/, bad)
+  }
+})

@@ -84,7 +84,7 @@ async function storeSubmission(user, video, category, archive, fields) {
   let recording
   try {
     const takeNumber = await submissionRepo.nextTakeNumber(user._id, video._id)
-    const location = archiveLocation({ user, video, category, takeNumber, date: cooldownStartedAt, ext: '' })
+    const location = archiveLocation({ user, video, category, takeNumber, date: cooldownStartedAt, ext: '', timeZone: env.ARCHIVE_TIMEZONE })
     await renameContributorFolder(user, location.contributor)
     recording = await archive(location.folder, location.fileName)
     await rememberContributorFolder(user, location)

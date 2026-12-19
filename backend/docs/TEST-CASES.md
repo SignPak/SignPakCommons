@@ -307,7 +307,7 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-258 | `archiveNames.test.js` | D1: folder names keep the letters and case (Urdu too) and drop only slashes, colons, the other characters Windows refuses, and control characters | FR13.8 | — (Phase 16) | unit |
 | U-259 | `archiveNames.test.js` | D1: the contributor folder is "Name (id6)", with the last six characters of the id | FR13.8 | — (Phase 16) | unit |
 | U-260 | `archiveNames.test.js` | D1: an empty category or sign name falls back to the English title, then the id, never "untitled" | FR13.8 | — (Phase 16) | unit |
-| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the UTC date | FR13.8 | — (Phase 16) | unit |
+| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the date in Pakistan | FR13.8 | — (Phase 16) | unit |
 | U-262 | `archiveNames.test.js` | D1: one take's place: commons/<Name (id6)>/<Category>/<Sign>/<file> | FR13.8 | — (Phase 16) | unit |
 | U-263 | `googleDriveDriver.test.js` | D3: move() re-parents and renames a file with one files.update, keeping its Drive id | FR13.8 | — (Phase 16) | unit |
 | U-264 | `googleDriveDriver.test.js` | D3: move() does nothing for a file already in place with its name | FR13.8 | — (Phase 16) | unit |
@@ -316,6 +316,8 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-267 | `deployConfig.test.js` | Phase 16.1: the image carries exactly one script, the Drive layout migration, and the image check runs it | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
 | U-268 | `migrateDriveLayoutCli.test.js` | M2: the options: a dry run by default, --apply, --limit <n>, --csv <file> and --help | FR13.8 | — (Phase 16.1) | unit |
 | U-269 | `migrateDriveLayoutCli.test.js` | M3: --help prints the usage and exits 0 without a database or any environment | FR13.8 | — (Phase 16.1) | unit |
+| U-270 | `archiveNames.test.js` | T1: the day is Pakistan's (Asia/Karachi, UTC+5) by default, or the given ARCHIVE_TIMEZONE | FR13.8 | — (Phase 16.1) | unit |
+| U-271 | `env-guards.test.js` | T2: ARCHIVE_TIMEZONE defaults to Asia/Karachi, takes any IANA zone or UTC, and refuses anything else | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -525,6 +527,7 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-199 | `api-deleted-contributor-folder.test.js` | X3: an admin deleting the account with its recordings removes the emptied folder | FR13.13 | — (Phase 16.1) | integration |
 | I-200 | `api-deleted-contributor-folder.test.js` | X4: a rename that fails still deletes the account, logs the folder id (no name) and adds an activity entry | FR13.13 | — (Phase 16.1) | integration |
 | I-201 | `api-drive-layout.test.js` | M1: --limit 1 moves only the first file; the rest is reported "would move", and a later run moves it | FR13.8 | — (Phase 16.1) | integration |
+| I-202 | `api-drive-layout.test.js` | T3: the migration names files by the day in Pakistan, as new takes are: 20:30 UTC on the 30th is the 1st | FR13.8 | — (Phase 16.1) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 

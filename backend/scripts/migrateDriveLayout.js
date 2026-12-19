@@ -49,7 +49,7 @@ const extOf = (recording) => {
  * What should happen to every submission, oldest first: its take number and new place. Pure
  * apart from reading the database through `models`.
  */
-export async function planMigration({ Submission, User, Video, Category }) {
+export async function planMigration({ Submission, User, Video, Category }, { timeZone } = {}) {
   const [users, videos, categories] = await Promise.all([User.find().lean(), Video.find().select('title category').lean(), Category.find().lean()])
   const userMap = new Map(users.map((user) => [String(user._id), user]))
   const videoMap = new Map(videos.map((video) => [String(video._id), video]))
@@ -70,7 +70,7 @@ export async function planMigration({ Submission, User, Video, Category }) {
       continue
     }
     const location = archiveLocation({
-      user, video, category: categoryMap.get(String(video.category)), takeNumber, date: submission.createdAt, ext: extOf(recording),
+      user, video, category: categoryMap.get(String(video.category)), takeNumber, date: submission.createdAt, ext: extOf(recording), timeZone,
     })
     const newPath = `${location.folder}/${location.fileName}`
     const done = row.oldPath === newPath && submission.takeNumber === takeNumber
@@ -83,8 +83,8 @@ export async function planMigration({ Submission, User, Video, Category }) {
  * Runs the plan. `storage` is storageService (or a stand-in in tests). Returns the counts; each
  * row is written to `out` as CSV as it is handled.
  */
-export async function migrateDriveLayout({ models, storage, apply = false, limit = Infinity, out = process.stdout, log = console }) {
-  const plan = await planMigration(models)
+export async function migrateDriveLayout({ models, storage, apply = false, limit = Infinity, timeZone, out = process.stdout, log = console }) {
+  const plan = await planMigration(models, { timeZone })
   const counts = { moved: 0, unchanged: 0, skipped: 0, failed: 0, foldersRemoved: 0 }
   let attempted = 0
   let left = 0
@@ -191,7 +191,7 @@ async function main() {
   await connectDb(env.MONGODB_URI)
   const out = values.csv ? fs.createWriteStream(path.resolve(values.csv)) : process.stdout
   try {
-    const counts = await migrateDriveLayout({ models: { Submission, User, Video, Category }, storage: storageService, apply: values.apply, limit: values.limit, out })
+    const counts = await migrateDriveLayout({ models: { Submission, User, Video, Category }, storage: storageService, apply: values.apply, limit: values.limit, timeZone: env.ARCHIVE_TIMEZONE, out })
     const summary = values.apply
       ? `Moved ${counts.moved}, already in place ${counts.unchanged}, skipped ${counts.skipped}, failed ${counts.failed}; removed ${counts.foldersRemoved} empty old folders.${counts.left ? ` ${counts.left} left for a later run (--limit).` : ''}`
       : `Dry run: ${counts.moved} to move, ${counts.unchanged} already in place, ${counts.skipped} skipped. Nothing was changed; run again with --apply.`

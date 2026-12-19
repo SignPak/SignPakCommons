@@ -171,6 +171,10 @@ TRUST_PROXY=true
   nothing is published on the server's public address, so Traefik is the only way in from the
   internet. Other containers on Coolify's Docker network can still reach port 5000, so don't run
   untrusted applications on this server.
+- **`ARCHIVE_TIMEZONE`** (Phase 16.1, default `Asia/Karachi`): the time zone whose calendar day
+  goes in take file names (`…__take-01__2026-12-19.webm`), so a take recorded after midnight in
+  Pakistan carries that day, not the UTC one. The migration (4a) uses the same setting. Leave it
+  as it is unless the team moves; an unknown zone stops the API at startup.
 - **`TRUST_PROXY=true`**: exactly one proxy, Traefik, stands in front of the API, and the API
   trusts exactly one hop of `X-Forwarded-For`. Don't put Cloudflare's proxy (the orange cloud) in
   front of `api.commons.signpak.tech`: that would be a second hop, and the logs, rate limits and IP
