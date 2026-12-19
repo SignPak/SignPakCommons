@@ -63,6 +63,14 @@ describe('Phase 16.1: a deleted account leaves no name on Drive', () => {
     assert.equal(archive.folders.get(`/commons/Deleted contributor (${id6(user._id)})`), user.archiveFolder.id, 'the same folder, renamed')
     assert.ok(archive.files.get(key), 'the recording stays (C3)')
     assert.equal(await mongoose.models.User.countDocuments({ _id: user._id }), 0)
+
+    // The stored path follows the folder, so the export names no one either.
+    const stored = (await mongoose.models.Submission.findById(submissionId).lean()).recording.archivePath
+    assert.ok(stored.startsWith(`commons/Deleted contributor (${id6(user._id)})/`), stored)
+    const exported = (await admin.get(`/admin/submissions/export?format=json&videoId=${video.id}`)).body
+    const row = exported.find((item) => item.submissionId === submissionId)
+    assert.equal(row.contributorFolder, `Deleted contributor (${id6(user._id)})`)
+    assert.doesNotMatch(JSON.stringify(row), /Nadia|Qureshi/)
   })
 
   test('X2: an admin deleting the account (recordings kept) renames the folder too', async () => {
@@ -100,5 +108,7 @@ describe('Phase 16.1: a deleted account leaves no name on Drive', () => {
     assert.ok(entry, 'an activity entry for an admin')
     assert.deepEqual(entry.meta, { folderId: user.archiveFolder.id, renameTo: `Deleted contributor (${id6(user._id)})` })
     assert.ok((await folderNames()).includes(user.archiveFolder.name), 'the folder still has the name, for the admin to rename')
+    const stored = await mongoose.models.Submission.find({ user: user._id }).lean()
+    assert.ok(stored.every((item) => item.recording.archivePath.startsWith(`commons/${user.archiveFolder.name}/`)), 'paths still match Drive')
   })
 })

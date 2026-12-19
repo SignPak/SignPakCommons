@@ -29,7 +29,8 @@ async function deleteAccount(user, by, { withRecordings = false, actor = null } 
 
 /**
  * Phase 16.1: the recordings stay (C3), but the person's name must not. The contributor's Drive
- * folder "<First Surname> (<id6>)" becomes "Deleted contributor (<id6>)"; after an admin deleted
+ * folder "<First Surname> (<id6>)" becomes "Deleted contributor (<id6>)", and the stored archive
+ * paths of their submissions follow it (the export reads them); after an admin deleted
  * the recordings too, the folder is removed instead if nothing is left in it.
  *
  * Run once the account is gone (the user document is still in hand), so a live account's folder
@@ -52,10 +53,17 @@ async function retireArchiveFolder(user, { withRecordings, actor }) {
   }
   const renameTo = deletedContributorFolderName(user)
   try {
-    if (await storageService.renameArchiveFolder(folder.id, renameTo)) logger.info({ userId, folderId: folder.id }, "Renamed a deleted contributor's archive folder")
+    if (!await storageService.renameArchiveFolder(folder.id, renameTo)) return
+    logger.info({ userId, folderId: folder.id }, "Renamed a deleted contributor's archive folder")
   } catch (error) {
     logger.error({ err: error, userId, folderId: folder.id }, "Could not rename a deleted contributor's archive folder")
     await auditService.record({ actor, action: 'archive.rename_failed', targetType: 'user', targetId: userId, meta: { folderId: folder.id, renameTo } })
+    return
+  }
+  // The stored archive paths (and so the export's archivePath and contributorFolder) follow the
+  // folder, so the name is gone from the database too.
+  if (folder.name) {
+    await attemptCleanup('update the archive paths of a deleted contributor', () => submissionRepo.renameArchivePaths(user._id, `${ARCHIVE_ROOT}/${folder.name}/`, `${ARCHIVE_ROOT}/${renameTo}/`), { userId })
   }
 }
 

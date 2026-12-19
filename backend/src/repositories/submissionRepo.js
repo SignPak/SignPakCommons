@@ -13,6 +13,23 @@ export const submissionRepo = {
    * take never makes a number come round again. Older submissions without a number count by how
    * many there are (whichever is larger wins).
    */
+  /**
+   * Phase 16.1: after a contributor folder is renamed on Drive, the stored archive paths of that
+   * user's submissions follow it (`from` and `to` are folder prefixes ending in "/"). Returns how
+   * many were updated.
+   */
+  renameArchivePaths: async (userId, from, to) => {
+    const submissions = await Submission.find({ user: userId, 'recording.archivePath': { $exists: true } }).select('recording.archivePath').lean()
+    const updates = submissions
+      .filter((submission) => submission.recording.archivePath.startsWith(from))
+      .map((submission) => ({ updateOne: {
+        filter: { _id: submission._id },
+        update: { $set: { 'recording.archivePath': to + submission.recording.archivePath.slice(from.length) } },
+      } }))
+    if (updates.length) await Submission.bulkWrite(updates, { ordered: false })
+    return updates.length
+  },
+
   nextTakeNumber: async (userId, videoId) => {
     const [row] = await Submission.aggregate([
       { $match: { user: new mongoose.Types.ObjectId(String(userId)), video: new mongoose.Types.ObjectId(String(videoId)) } },

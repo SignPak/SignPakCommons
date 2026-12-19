@@ -33,7 +33,7 @@ Columns, in order:
 | `submittedAt` | When it was submitted (ISO 8601, UTC). |
 | `storageDriver` | `gdrive-archive` (Drive) or `local` (the API's own disk, for development). |
 | `takeNumber` | Phase 16: which take of this sign by this contributor it is (1, 2, …), as in the file name. Empty for older recordings until `scripts/migrateDriveLayout.js` has run. |
-| `contributorFolder` | Phase 16: the contributor's archive folder, `<Name (id6)>`. Empty for older recordings until the migration has run. |
+| `contributorFolder` | Phase 16: the contributor's archive folder, `<Name (id6)>`. Empty for older recordings until the migration has run. Phase 16.1: when the account is deleted, the Drive folder becomes `Deleted contributor (<id6>)` and the stored `archivePath`s follow it, so later exports carry no name. Files exported before that keep the old name: re-export after deletions. |
 | `source` | Phase 14: `camera` (recorded in the browser, WebM or MP4 as the browser made it) or `upload` (a video file the contributor uploaded). An upload is stored already converted: H.264 MP4, no sound, upright, short side 720, no metadata; its `duration` is the server's own measurement. Submissions from before Phase 14 are `camera`. |
 
 Admin → Submissions can also export **by sign** (`?view=by-sign`, Phase 16): one row per take,
