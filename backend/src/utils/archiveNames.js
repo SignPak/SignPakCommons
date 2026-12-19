@@ -48,6 +48,9 @@ export function contributorFolderName(user) {
   return `${name || 'Contributor'} (${shortId(user._id ?? user.id)})`
 }
 
+/** Phase 16.1: what a deleted account's contributor folder is renamed to: no name, only the short id. */
+export const deletedContributorFolderName = (user) => `Deleted contributor (${shortId(user._id ?? user.id)})`
+
 /**
  * A category or sign folder: its own label, else the video's English (Latin-letter) title, else
  * the item's id. Never "untitled".

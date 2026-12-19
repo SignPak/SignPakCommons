@@ -517,6 +517,10 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-194 | `api-drive-layout.test.js` | D1: a take number is never used twice: takes 1 and 2, take 1 deleted, the next take is 3 | FR13.8 | — (Phase 16) | integration |
 | I-195 | `api-drive-layout.test.js` | D1: older takes without a number count by how many there are | FR13.8 | — (Phase 16) | integration |
 | I-196 | `api-drive-layout.test.js` | D3: a take that already has a number keeps it; only takes without one are numbered, after the highest so far | FR13.8 | — (Phase 16) | integration |
+| I-197 | `api-deleted-contributor-folder.test.js` | X1: deleting your own account renames your folder to "Deleted contributor (<id6>)" and keeps the recording | FR13.13 | — (Phase 16.1) | integration |
+| I-198 | `api-deleted-contributor-folder.test.js` | X2: an admin deleting the account (recordings kept) renames the folder too | FR13.13 | — (Phase 16.1) | integration |
+| I-199 | `api-deleted-contributor-folder.test.js` | X3: an admin deleting the account with its recordings removes the emptied folder | FR13.13 | — (Phase 16.1) | integration |
+| I-200 | `api-deleted-contributor-folder.test.js` | X4: a rename that fails still deletes the account, logs the folder id (no name) and adds an activity entry | FR13.13 | — (Phase 16.1) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
