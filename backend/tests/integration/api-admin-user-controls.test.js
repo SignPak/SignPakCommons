@@ -9,10 +9,18 @@ let base, admin, contributor, other, createVerifiedUser, deliveredCodes, contact
 let ContactDailyQuota, Submission, SubmissionCooldown, storageService, authService, submissionRepo
 let daily, work, video1, video2, draft, submission, eveSession
 let uploadedVideoId
+let server
+
+/** The client address the app sees (req.ip) for a request from a fresh client, as the IP restriction matches it. */
+async function addressTheAppSees() {
+  const seen = new Promise((resolve) => server.once('request', (req) => resolve(req.ip)))
+  await new Client(base).get('/health')
+  return seen
+}
 
 before(async () => {
   const context = await getContext()
-  ;({ base, admin, contributor, other, createVerifiedUser, deliveredCodes, contactDeliveries, ContactDailyQuota, Submission, SubmissionCooldown, storageService, authService, submissionRepo } = context)
+  ;({ server, base, admin, contributor, other, createVerifiedUser, deliveredCodes, contactDeliveries, ContactDailyQuota, Submission, SubmissionCooldown, storageService, authService, submissionRepo } = context)
 })
 before(async () => {
   const context = await getContext()
@@ -89,7 +97,11 @@ describe('admin user controls and access restrictions', () => {
 
   test('IP restrictions block API traffic while admin routes remain available for recovery', async () => {
     assert.equal((await admin.post('/admin/restrictions', { type: 'ip', value: 'not-an-ip' })).status, 422)
-    const made = await admin.post('/admin/restrictions', { type: 'ip', value: '::ffff:127.0.0.1' })
+    // Phase 16.1: restrict the address the app actually sees for this client, not an assumed one.
+    // On a host without IPv6, listen(0) binds 0.0.0.0 and the app sees 127.0.0.1, not
+    // ::ffff:127.0.0.1, so a hard-coded value only matched on dual-stack machines.
+    const ip = await addressTheAppSees()
+    const made = await admin.post('/admin/restrictions', { type: 'ip', value: ip })
     assert.equal(made.status, 201)
     assert.equal((await new Client(base).get('/videos')).status, 403)
     assert.equal((await admin.get('/admin/restrictions')).status, 200)

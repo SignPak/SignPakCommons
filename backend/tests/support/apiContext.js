@@ -140,6 +140,8 @@ async function createApiContext() {
 
     return {
       app,
+      // Phase 16.1: the HTTP server itself, so a test can see a request as the app does.
+      server,
       base,
       admin,
       contributor,
