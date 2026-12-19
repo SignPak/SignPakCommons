@@ -138,6 +138,13 @@ describe('Phase 16 (C1, C5): About, Policy and Contact', () => {
     expect(details.contains(screen.getByTestId('deletion-explainer'))).toBe(true)
   })
 
+  it('Phase 16.1: About says you can link your GitHub or LinkedIn on your profile; the removed sections stay removed', () => {
+    renderAt('/about')
+    const main = screen.getByRole('main')
+    expect(main.textContent).toMatch(/You can link your GitHub or LinkedIn on your profile\./)
+    expect(main.textContent).not.toMatch(REMOVED)
+  })
+
   it('C5: on a desktop the deletion explanation is shown as it is', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia({ [PHONE_QUERY]: false }).matchMedia)
     render(<MemoryRouter><AuthContext.Provider value={GUEST}><ContactForm /></AuthContext.Provider></MemoryRouter>)

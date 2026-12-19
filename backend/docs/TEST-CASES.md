@@ -765,6 +765,7 @@ a new route cannot be added without an access decision.
 | FU-198 | `UploadQueueProvider.test.jsx` | Q2: the queued takes are capped at 300 MB in all; an empty queue always takes one | FR13.7, FR13.8 | — (Phase 16) | unit |
 | FU-199 | `UploadQueueProvider.test.jsx` | Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason | FR13.8 | — (Phase 16) | unit |
 | FU-200 | `UploadQueueProvider.test.jsx` | Q4: a large take waits while big ones are queued, even with fewer than six takes | FR13.7, FR13.8 | — (Phase 16) | unit |
+| FU-201 | `PublicPages.test.jsx` | Phase 16.1: About says you can link your GitHub or LinkedIn on your profile; the removed sections stay removed | UI 3.1.1.3 | — (Phase 16.1) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
