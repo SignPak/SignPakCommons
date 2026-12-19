@@ -96,7 +96,18 @@ describe('the ffmpeg command', () => {
   })
 
   test('FR13.8: ffprobe is asked for JSON streams and format only', () => {
-    assert.deepEqual(probeArgs('in.mp4'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', 'in.mp4'])
+    assert.deepEqual(probeArgs('in.mp4'), ['-v', 'error', '-protocol_whitelist', 'file', '-print_format', 'json', '-show_streams', '-show_format', 'in.mp4'])
+  })
+
+  test('E1: ffprobe and ffmpeg may open local files only (-protocol_whitelist file, before the input)', () => {
+    for (const args of [probeArgs('in.mp4'), transcodeArgs('in.mp4', 'out.mp4')]) {
+      const at = args.indexOf('-protocol_whitelist')
+      assert.ok(at >= 0, 'the whitelist is set')
+      assert.equal(args[at + 1], 'file', 'only the file protocol')
+      const input = args.includes('-i') ? args.indexOf('-i') : args.length - 1
+      assert.ok(at < input, 'it comes before the input it applies to')
+      assert.equal(args.filter((arg) => arg === '-protocol_whitelist').length, 1)
+    }
   })
 })
 

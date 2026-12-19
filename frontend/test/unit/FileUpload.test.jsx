@@ -26,7 +26,7 @@ const { recordings, saveUpload, updateEdit, removeRecording, enqueue, navigate }
 vi.mock('../../src/hooks/useRecorder', () => ({ useRecorder: vi.fn() }))
 vi.mock('../../src/utils/videoFile', () => ({ readVideoFile: vi.fn() }))
 vi.mock('../../src/context/RecordingContext', () => ({ useRecordings: () => ({ recordings, saveUpload, updateEdit, removeRecording }) }))
-vi.mock('../../src/context/UploadQueueContext', () => ({ useUploadQueue: () => ({ isFull: false, enqueue }) }))
+vi.mock('../../src/context/UploadQueueContext', () => ({ useUploadQueue: () => ({ isFull: false, hasRoomFor: () => true, enqueue }) }))
 vi.mock('../../src/context/LibraryContext', () => ({
   useLibrary: () => ({ publishedVideos: [{ id: '0123456789abcdef01234567', title: 'Thank you', width: 1280, height: 720 }] }),
 }))
@@ -85,13 +85,14 @@ describe('choosing a video file on the player page', () => {
     expect(screen.getByRole('button', { name: 'Upload a video file' }).disabled).toBe(true)
   })
 
-  it('FR13.8: a good file is read, kept for the editor and opens it', async () => {
-    const { onSaveAndEdit } = renderPanel()
+  // Phase 16 (B6, the owner's change): reviewed in place instead of opening the editor page.
+  it('FR13.8/B6: a good file is read and kept, and reviewed in place without opening the editor page', async () => {
+    renderPanel()
     const chosen = file('IMG_0042.MOV', 'video/quicktime', 40 * 1024 * 1024)
     await choose(chosen)
     expect(readVideoFile).toHaveBeenCalledWith(chosen)
     expect(saveUpload).toHaveBeenCalledWith(VIDEO_ID, { file: chosen, duration: 12.34, previewable: true })
-    expect(onSaveAndEdit).toHaveBeenCalledOnce()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('FR13.7: a file of the wrong type, over the size limit or longer than 10 minutes is refused with a clear message', async () => {
@@ -163,9 +164,9 @@ describe('the editor for an uploaded file', () => {
     expect(submit.disabled).toBe(false)
     expect(submit.getAttribute('aria-describedby')).toBeNull()
 
+    // Phase 16 (B2): no "Yes, submit" step; the take is held for Undo instead.
     fireEvent.click(submit)
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, submit' }))
-    expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: VIDEO_ID }), expect.objectContaining({ source: 'upload', selfRecorded: true }))
+    expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: VIDEO_ID }), expect.objectContaining({ source: 'upload', selfRecorded: true }), { holdMs: 5000 })
     expect(removeRecording).toHaveBeenCalledWith(VIDEO_ID)
   })
 
@@ -177,8 +178,7 @@ describe('the editor for an uploaded file', () => {
     const submit = screen.getByRole('button', { name: /Submit recording/ })
     expect(submit.disabled).toBe(false)
     fireEvent.click(submit)
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, submit' }))
-    expect(enqueue).toHaveBeenCalledWith(expect.anything(), expect.not.objectContaining({ selfRecorded: expect.anything() }))
+    expect(enqueue).toHaveBeenCalledWith(expect.anything(), expect.not.objectContaining({ selfRecorded: expect.anything() }), { holdMs: 5000 })
   })
 
   it('FR13.8: when the browser cannot preview the file, the editor says so and allows submitting it untrimmed', () => {

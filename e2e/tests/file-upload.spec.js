@@ -4,6 +4,9 @@ import { expect, test } from '../support/test.js'
 import { apiSession, publishedVideo, signUpThroughUi, uniqueEmail } from '../support/flows.js'
 
 /**
+ * Phase 16 (B6, the owner's change): the file is reviewed where it was chosen, not on the editor
+ * page; the trim applies when the handle is let go and Submit & next replaces "Yes, submit".
+ *
  * FR13.8 (Phase 14): a contributor uploads a video file instead of recording. In every browser:
  * choose a file, trim it, tick "I recorded it myself", submit, and it is accepted (the cooldown
  * starts) and stored as source "upload". A file over the 300 MB limit is refused in the browser,
@@ -25,35 +28,35 @@ test('FR13.8: choose a video file, trim it, tick the declaration and submit; it 
   await page.goto(`/watch?v=${video.id}`)
   await expect(page.getByRole('button', { name: 'Upload a video file' })).toBeVisible()
   await page.getByLabel('Video file to upload').setInputFiles(CLIP)
-  await expect(page).toHaveURL(/\/watch\/edit/)
-  await expect(page.getByText('Edit your video')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Submit & next/ })).toBeVisible()
+  await expect(page).toHaveURL(/\/watch\?v=/)
 
-  const trimStart = page.getByLabel('Trim start')
+  const trimButton = page.getByRole('button', { name: 'Trim' })
   const fallback = page.getByText(/can't be previewed or trimmed here/)
-  await expect(trimStart.or(fallback)).toBeVisible()
-  const trimmed = await trimStart.isVisible()
+  // The file is read in the page first: once it plays, Trim is offered; if it cannot, the fallback says so.
+  await expect(trimButton.or(fallback)).toBeVisible()
+  const trimmed = await trimButton.isVisible()
   if (trimmed) {
-    await expect(page.getByLabel('Preview of your video')).toHaveJSProperty('muted', true)
+    await expect(page.getByLabel('Your video')).toHaveJSProperty('muted', true)
     await expect(page.getByText('Sound is removed when you upload.')).toBeVisible()
-    await trimStart.fill('0.5')
-    await page.getByRole('button', { name: 'Confirm trim' }).click()
-    await expect(page.getByRole('button', { name: 'Trim confirmed' })).toBeVisible()
+    await trimButton.click()
+    await page.getByLabel('Trim start').fill('0.5')
   } else {
     testInfo.annotations.push({ type: 'note', description: `${testInfo.project.name} cannot play the MP4 here, so the untrimmed fallback was used.` })
   }
 
   // Submit waits for the declaration, and says why next to the button.
-  const submit = page.getByRole('button', { name: /Submit video/ })
+  const submit = page.getByRole('button', { name: /Submit & next/ })
   await expect(submit).toBeDisabled()
-  await expect(page.locator('#editor-submit-reason')).toHaveText(/Tick the box above/)
+  await expect(page.locator('#take-submit-reason')).toHaveText(/Tick the box above/)
   await page.getByLabel('This video shows me signing, and I recorded it myself.').check()
   await expect(submit).toBeEnabled()
   await submit.click()
-  await page.getByRole('button', { name: 'Yes, submit' }).click()
-  await expect(page).toHaveURL(/\/watch\?v=/)
+  await expect(page.getByText(/You've recorded every sign in/)).toBeVisible()
+  await page.getByRole('button', { name: 'Upload now' }).click()
 
-  // Accepted once the server has converted it: the cooldown starts.
-  await expect(page.getByRole('status', { name: /seconds until you can record again/ })).toBeVisible({ timeout: 60_000 })
+  // Accepted once the server has converted it.
+  await expect(page.getByText('✓ Video submitted')).toBeVisible({ timeout: 60_000 })
 
   const admin = await apiSession(playwright)
   const listed = await admin.get('/api/v1/admin/submissions', { params: { videoId: video.id } })

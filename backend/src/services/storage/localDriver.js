@@ -77,6 +77,46 @@ export function createLocalDriver(rootDir, { staleTempMs = STALE_TEMP_MS, log = 
 
     createReadStream: (key, range) => createReadStream(resolveKey(key), range),
 
+    /** Phase 16 (D2): on disk a folder's "id" is its path. Folders are not renamed (keys are paths). */
+    async folderId(folder) {
+      await fs.mkdir(resolveKey(folder), { recursive: true })
+      return folder
+    },
+
+    /** Phase 16 (D3): moves a file; on disk its key is its path, so the key changes with it. */
+    async move(key, { folder, fileName }) {
+      const target = `${folder}/${fileName}`
+      if (target === key) return { key, moved: false }
+      const destination = resolveKey(target)
+      await fs.mkdir(path.dirname(destination), { recursive: true })
+      await fs.rename(resolveKey(key), destination)
+      return { key: target, moved: true }
+    },
+
+    /** Phase 16 (D3): removes a folder holding only empty folders. */
+    async removeFolderIfEmpty(folder) {
+      const removeIfEmpty = async (dir) => {
+        let entries
+        try { entries = await fs.readdir(dir, { withFileTypes: true }) } catch (error) { if (error.code === 'ENOENT') return false; throw error }
+        let empty = true
+        for (const entry of entries) {
+          if (!entry.isDirectory() || !await removeIfEmpty(path.join(dir, entry.name))) empty = false
+        }
+        if (empty) await fs.rmdir(dir)
+        return empty
+      }
+      return removeIfEmpty(resolveKey(folder))
+    },
+
+    async listFolders(folder) {
+      try {
+        return (await fs.readdir(resolveKey(folder), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      } catch (error) {
+        if (error.code === 'ENOENT') return []
+        throw error
+      }
+    },
+
     async remove(key) {
       await fs.unlink(resolveKey(key)).catch((error) => { if (error.code !== 'ENOENT') throw error })
     },

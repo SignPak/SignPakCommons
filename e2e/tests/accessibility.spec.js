@@ -90,8 +90,9 @@ test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
       await page.goto(`/watch?v=${video.id}`)
       await page.getByRole('button', { name: /Start recording|Record again/ }).click()
       await page.getByRole('button', { name: /Stop recording/ }).click({ timeout: 15_000 })
-      await page.getByRole('button', { name: /Save and edit video/ }).click()
-      await expect(page).toHaveURL(/\/watch\/edit/)
+      // Phase 16 (B1): the editor is the review in place, with the trim open.
+      await page.getByRole('button', { name: 'Trim' }).click()
+      await expect(page.getByLabel('Trim start')).toBeVisible()
       expect(await seriousProblems(page), `serious accessibility problems (editor, ${theme})`).toEqual([])
     }
   })

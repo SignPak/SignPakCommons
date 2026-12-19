@@ -5,6 +5,7 @@ const percent = (fraction) => `${Math.round((fraction || 0) * 100)}%`
 /** One line for an upload's state: waiting, "Uploading… n%", processing (files) or failed. */
 export function uploadStatusText(item) {
   if (item.status === 'failed') return 'Upload failed'
+  if (item.status === 'held') return 'Submitted'
   if (item.status === 'processing') return 'Processing on the server…'
   if (item.status === 'uploading') return `Uploading… ${percent(item.progress)}`
   return 'Waiting to upload'

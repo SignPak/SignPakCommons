@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 15** (backend 1.0.19, frontend 1.0.22):
+Counts as of **Phase 16** (backend 1.0.21, frontend 1.0.24):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 42 | 255 |
-| Integration (backend) | `backend/tests/integration/` | 25 | 179 |
-| Security (backend) | `backend/tests/security/` | 9 | 87 |
-| Unit (frontend) | `frontend/test/unit/` | 25 | 154 |
-| Integration (frontend) | `frontend/test/integration/` | 10 | 126 |
-| End-to-end | `e2e/tests/` | 20 | 119 (36 tests × 3 desktop browsers, of which the editor's axe check, the record flow and the upload limit run in Chromium only; plus, from Phase 15, the 5 phone-recording tests on an Android phone and the 3 phone-layout tests on an Android phone and an iPhone) |
-| **Total** | | **131** | **920** |
+| Unit (backend) | `backend/tests/unit/` | 44 | 266 |
+| Integration (backend) | `backend/tests/integration/` | 27 | 196 |
+| Security (backend) | `backend/tests/security/` | 9 | 88 |
+| Unit (frontend) | `frontend/test/unit/` | 30 | 202 |
+| Integration (frontend) | `frontend/test/integration/` | 10 | 128 |
+| End-to-end | `e2e/tests/` | 25 | 143 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit, the desktop three-signs test and the slow-uploads test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
+| **Total** | | **145** | **1023** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -302,6 +302,17 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-253 | `deployConfig.test.js` | FR13.8: the runtime image installs ffmpeg and ffprobe from Debian, without recommended packages, and cleans the apt lists | FR13.8 | — (Phase 14) | unit |
 | U-254 | `env-guards.test.js` | FR13.7: MAX_FILE_UPLOAD_MB defaults to 300 and the camera limit stays at 100; a bad value stops the server | FR13.7 | — (Phase 14) | unit |
 | U-255 | `env-guards.test.js` | FR13.8: TRANSCODE_CONCURRENCY defaults to 1 and takes 1 to 4; ffmpeg and ffprobe come from PATH unless FFMPEG_PATH / FFPROBE_PATH say otherwise | FR13.8 | — (Phase 14) | unit |
+| U-256 | `videoProcessing.test.js` | E1: ffprobe and ffmpeg may open local files only (-protocol_whitelist file, before the input) | FR13.8 | — (Phase 16) | unit |
+| U-257 | `mongooseOptions.test.js` | E2: no query asks for the updated document with `new: true` (deprecated in mongoose 9); returnDocument is used instead | — (deployment safety, no SRS requirement) | — (Phase 16) | unit |
+| U-258 | `archiveNames.test.js` | D1: folder names keep the letters and case (Urdu too) and drop only slashes, colons, the other characters Windows refuses, and control characters | FR13.8 | — (Phase 16) | unit |
+| U-259 | `archiveNames.test.js` | D1: the contributor folder is "Name (id6)", with the last six characters of the id | FR13.8 | — (Phase 16) | unit |
+| U-260 | `archiveNames.test.js` | D1: an empty category or sign name falls back to the English title, then the id, never "untitled" | FR13.8 | — (Phase 16) | unit |
+| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the UTC date | FR13.8 | — (Phase 16) | unit |
+| U-262 | `archiveNames.test.js` | D1: one take's place: commons/<Name (id6)>/<Category>/<Sign>/<file> | FR13.8 | — (Phase 16) | unit |
+| U-263 | `googleDriveDriver.test.js` | D3: move() re-parents and renames a file with one files.update, keeping its Drive id | FR13.8 | — (Phase 16) | unit |
+| U-264 | `googleDriveDriver.test.js` | D3: move() does nothing for a file already in place with its name | FR13.8 | — (Phase 16) | unit |
+| U-265 | `googleDriveDriver.test.js` | D2: renameFolder() is one files.update with the new name | FR13.8 | — (Phase 16) | unit |
+| U-266 | `googleDriveDriver.test.js` | D3: removeFolderIfEmpty() deletes a folder of empty folders, and keeps one that holds a file | FR13.8 | — (Phase 16) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -441,7 +452,7 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-129 | `api-admin-submissions.test.js` | B5: bad filters are refused with 422 | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-130 | `api-admin-submissions.test.js` | B5: the CSV has exactly the export columns, one row per submission, and survives Urdu, commas and quotes | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-131 | `api-admin-submissions.test.js` | B5: the JSON export is an array of objects with the same columns, and honours the filters | FR13.6, FR13.8, SE-1 | B5 | integration |
-| I-132 | `api-admin-submissions.test.js` | B5: neither export holds a name or an email address | FR13.6, FR13.8, SE-1 | B5 | integration |
+| I-132 | `api-admin-submissions.test.js` | B5: neither export holds an email address, nor a name outside contributorFolder and archivePath | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-133 | `api-admin-submissions.test.js` | B5: an export with no matching rows is just the header, or an empty array | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-134 | `api-admin-submissions.test.js` | B5: each export writes one activity entry with the format and the filters | FR13.6, FR13.8, SE-1 | B5 | integration |
 | I-135 | `api-admin-submissions.test.js` | B5: an unknown format or a bad filter is refused with 422 | FR13.6, FR13.8, SE-1 | B5 | integration |
@@ -489,6 +500,23 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-177 | `api-submission-file.test.js` | FR13.7: a video longer than 10 minutes is refused with 422 | FR13.7 | — (Phase 14) | integration |
 | I-178 | `api-submission-file.test.js` | FR13.7: a file over MAX_FILE_UPLOAD_MB is refused with 413 and leaves no temporary file | FR13.7 | — (Phase 14) | integration |
 | I-179 | `api-submission-file.test.js` | FR13.8: an upload the client abandons half-way leaves no temporary file | FR13.8 | — (Phase 14) | integration |
+| I-180 | `api-admin-submission-delete.test.js` | E3: deletes the submission and its Drive file, and writes a submission.delete entry naming them | FR13.12, SE-1 | — (Phase 16) | integration |
+| I-181 | `api-admin-submission-delete.test.js` | E3: without the confirmation, or with a different id, nothing is deleted (422) | FR13.12, SE-10 | — (Phase 16) | integration |
+| I-182 | `api-admin-submission-delete.test.js` | E3: a Drive failure keeps the submission (502), so the pointer to the file is not lost | FR13.12 | — (Phase 16) | integration |
+| I-183 | `api-admin-submission-delete.test.js` | E3: an unknown submission is 404, and contributors cannot delete (403) | FR13.12, SE-1 | — (Phase 16) | integration |
+| I-184 | `api-drive-layout.test.js` | D1: commons/<Name (id6)>/<Category>/<Sign>/<slug>__take-NN__<date>, with readable folder names and take numbers | FR13.8 | — (Phase 16) | integration |
+| I-185 | `api-drive-layout.test.js` | D1: an Urdu-only sign title keeps its folder name, and the file name falls back to the video id | FR13.8 | — (Phase 16) | integration |
+| I-186 | `api-drive-layout.test.js` | D2: the contributor folder id is kept on the user, and a new name renames that one folder | FR13.8 | — (Phase 16) | integration |
+| I-187 | `api-drive-layout.test.js` | D2: a failed rename is logged and the take is still stored | FR13.8 | — (Phase 16) | integration |
+| I-188 | `api-drive-layout.test.js` | D1: the user's archive folder is never sent to the browser | FR13.8, SE-6 | — (Phase 16) | integration |
+| I-189 | `api-drive-layout.test.js` | D4: takeNumber and contributorFolder are export columns, and archivePath is the new path | FR13.6, FR13.8 | — (Phase 16) | integration |
+| I-190 | `api-drive-layout.test.js` | D4: the "by sign" CSV lists sign → contributor → take → Drive link, grouped by sign | FR13.6, FR13.8 | — (Phase 16) | integration |
+| I-191 | `api-drive-layout.test.js` | D4: an unknown view is refused | SE-10 | — (Phase 16) | integration |
+| I-192 | `api-drive-layout.test.js` | D3: a dry run changes nothing; --apply moves files (same Drive ids), sets archivePath and take numbers, removes empty old folders; a second run does nothing | FR13.8 | — (Phase 16) | integration |
+| I-193 | `api-drive-layout.test.js` | D3: a move that fails is reported and left as it was, and a folder that still holds a file is kept | FR13.8 | — (Phase 16) | integration |
+| I-194 | `api-drive-layout.test.js` | D1: a take number is never used twice: takes 1 and 2, take 1 deleted, the next take is 3 | FR13.8 | — (Phase 16) | integration |
+| I-195 | `api-drive-layout.test.js` | D1: older takes without a number count by how many there are | FR13.8 | — (Phase 16) | integration |
+| I-196 | `api-drive-layout.test.js` | D3: a take that already has a number keeps it; only takes without one are numbered, after the highest so far | FR13.8 | — (Phase 16) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -543,11 +571,11 @@ a new route cannot be added without an access decision.
 | FU-08 | `RecorderPanel.test.jsx` | does not start a countdown when camera preparation fails | FR13.4 | — | unit |
 | FU-09 | `RecorderPanel.test.jsx` | shows a live recording status and lets the user stop recording | FR13.4 | — | unit |
 | FU-10 | `RecorderPanel.test.jsx` | shows a notice when the recorder automatically stops at a limit | FR13.4, FR13.7 | — | unit |
-| FU-11 | `RecorderPanel.test.jsx` | lets the user review, delete, or save a finished take | FR13.5 | — | unit |
+| FU-11 | `RecorderPanel.test.jsx` | B1: lets the user review a finished take in place, retake it, or submit it and move on | FR13.5 | — | unit |
 | FU-12 | `RecorderPanel.test.jsx` | displays camera errors and disables start while a request is pending | FR13.4 | — | unit |
 | FU-13 | `UploadQueueProvider.test.jsx` | refuses oversized recordings before uploading | FR13.7 | — | unit |
 | FU-14 | `UploadQueueProvider.test.jsx` | refuses recordings longer than ten minutes before uploading | FR13.7 | — | unit |
-| FU-15 | `UploadQueueProvider.test.jsx` | serializes two queued uploads and retries a failure | FR13.8 | — | unit |
+| FU-15 | `UploadQueueProvider.test.jsx` | serializes queued uploads and retries a failure | FR13.8 | — | unit |
 | FU-16 | `UploadQueueProvider.test.jsx` | shows the remaining cooldown time from a rejected upload in the toast | FR13.9 | — | unit |
 | FU-17 | `ProfileDeletion.test.jsx` | warns that recordings remain and requires the current password in its confirmation dialog | FR13.13, OR-19 | C3 (context) | unit |
 | FU-18 | `AdminVideos.test.jsx` | requires an explicit poster image or auto-frame choice | FR13.11 | — | unit |
@@ -641,7 +669,7 @@ a new route cannot be added without an access decision.
 | FU-106 | `AdminUploadUx.test.jsx` | FR13.11: a demo processing failure shows the error in the form and keeps the chosen file | FR13.11 | — (Phase 13) | unit |
 | FU-107 | `FileUpload.test.jsx` | FR13.8: next to recording there is “Upload a video file”, which opens a picker for MP4, MOV and WebM | FR13.8 | — (Phase 14) | unit |
 | FU-108 | `FileUpload.test.jsx` | FR13.8: the upload entry is not offered without allowFileUpload (admins), and is disabled while recording | FR13.8 | — (Phase 14) | unit |
-| FU-109 | `FileUpload.test.jsx` | FR13.8: a good file is read, kept for the editor and opens it | FR13.8 | — (Phase 14) | unit |
+| FU-109 | `FileUpload.test.jsx` | FR13.8/B6: a good file is read and kept, and reviewed in place without opening the editor page | FR13.8 | — (Phase 14) | unit |
 | FU-110 | `FileUpload.test.jsx` | FR13.7: a file of the wrong type, over the size limit or longer than 10 minutes is refused with a clear message | FR13.7 | — (Phase 14) | unit |
 | FU-111 | `FileUpload.test.jsx` | FR13.7: the browser checks accept .mov files with an unusual type, and refuse empty files | FR13.7 | — (Phase 14) | unit |
 | FU-112 | `FileUpload.test.jsx` | FR13.8: the same editor (trim, mirror) opens for a file; the preview is muted and says sound is removed | FR13.8 | — (Phase 14) | unit |
@@ -658,13 +686,13 @@ a new route cannot be added without an access decision.
 | FU-123 | `UploadQueueProvider.test.jsx` | FR13.8: an uploaded video file goes to the file route with the declaration and trim, then shows “Processing on the server…” until it is accepted | FR13.8 | — (Phase 14) | unit |
 | FU-124 | `UploadQueueProvider.test.jsx` | FR13.7: an uploaded file over the file size limit is refused before uploading | FR13.7 | — (Phase 14) | unit |
 | FU-125 | `camera.test.js` | FR13.4: on a desktop the camera request is exactly the one used before phone recording | FR13.4 | — (Phase 15) | unit |
-| FU-126 | `camera.test.js` | FR13.4: on a phone the camera is asked for portrait 720×1280 (9:16), the chosen camera, and no sound | FR13.4 | — (Phase 15) | unit |
+| FU-126 | `camera.test.js` | A2: on a phone the camera is asked for its own picture (1280×720 ideal, resizeMode none, no aspect ratio), the chosen camera, and no sound | FR13.4 | — (Phase 15) | unit |
 | FU-127 | `camera.test.js` | FR13.4: phone mode means a touch screen at most about 900 px wide, or a sideways phone | FR13.4 | — (Phase 15) | unit |
-| FU-128 | `camera.test.js` | FR13.4: a 1280×720 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-129 | `camera.test.js` | FR13.4: a 640×480 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-130 | `camera.test.js` | FR13.4: a 1920×1080 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-131 | `camera.test.js` | FR13.4: a 2560×1440 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
-| FU-132 | `camera.test.js` | FR13.4: a 720×1600 camera picture is centre-cropped to a portrait 9:16 recording | FR13.4 | — (Phase 15) | unit |
+| FU-128 | `camera.test.js` | A2: a 1280×720 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-129 | `camera.test.js` | A2: a 640×480 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-130 | `camera.test.js` | A2: a 1920×1080 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-131 | `camera.test.js` | A2: a 2560×1440 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
+| FU-132 | `camera.test.js` | A2: a 720×1600 camera picture is centre-cropped to a portrait 3:4 recording | FR13.4 | — (Phase 15) | unit |
 | FU-133 | `camera.test.js` | FR13.4: the chosen camera is remembered for the session, and anything else reads as the front camera | FR13.4 | — (Phase 15) | unit |
 | FU-134 | `camera.test.js` | FR13.4: cameras are counted from the device list, and an unreadable list counts none | FR13.4 | — (Phase 15) | unit |
 | FU-135 | `camera.test.js` | FR13.4: a landscape camera is drawn through a canvas into a portrait stream, and stopping it stops the camera | FR13.4 | — (Phase 15) | unit |
@@ -673,7 +701,7 @@ a new route cannot be added without an access decision.
 | FU-138 | `phoneHooks.test.jsx` | FR13.4: the screen is kept awake while recording, released afterwards, and asked again when the tab comes back | FR13.4 | — (Phase 15) | unit |
 | FU-139 | `phoneHooks.test.jsx` | FR13.4: without the Wake Lock API, or when it is refused, recording goes on | FR13.4 | — (Phase 15) | unit |
 | FU-140 | `phoneCamera.test.jsx` | FR13.4: a desktop asks for the camera exactly as before and records its stream as it comes | FR13.4 | — (Phase 15) | unit |
-| FU-141 | `phoneCamera.test.jsx` | FR13.4: on a phone a portrait camera is recorded as it comes, and a landscape one through the 9:16 crop | FR13.4 | — (Phase 15) | unit |
+| FU-141 | `phoneCamera.test.jsx` | FR13.4/A2: on a phone a portrait camera is recorded as it comes, and a landscape one through the 3:4 crop | FR13.4 | — (Phase 15) | unit |
 | FU-142 | `phoneCamera.test.jsx` | FR13.4: switching camera stops the old camera before asking for the other one, and the choice lasts the session | FR13.4 | — (Phase 15) | unit |
 | FU-143 | `phoneCamera.test.jsx` | FR13.4: a remembered back camera is the one asked for next time in this session | FR13.4 | — (Phase 15) | unit |
 | FU-144 | `phoneCamera.test.jsx` | FR13.4: the cameras are counted once the camera is allowed, and a failed switch says why | FR13.4 | — (Phase 15) | unit |
@@ -683,10 +711,56 @@ a new route cannot be added without an access decision.
 | FU-148 | `PhoneRecorder.test.jsx` | FR13.4: Switch camera is hidden with one camera, and with two it switches before recording and between takes | FR13.4 | — (Phase 15) | unit |
 | FU-149 | `PhoneRecorder.test.jsx` | FR13.4: the front camera preview is mirrored and the back camera preview is not | FR13.4 | — (Phase 15) | unit |
 | FU-150 | `PhoneRecorder.test.jsx` | FR13.4: the example video in the corner can be hidden and shown again | FR13.4 | — (Phase 15) | unit |
-| FU-151 | `PhoneRecorder.test.jsx` | FR13.4: the screen is kept awake while recording on a phone | FR13.4 | — (Phase 15) | unit |
+| FU-151 | `PhoneRecorder.test.jsx` | FR13.4/B4: the screen is kept awake while the camera view is open, recording or not | FR13.4 | — (Phase 15) | unit |
 | FU-152 | `PhoneRecorder.test.jsx` | FR13.4: closing the camera releases it and leaves the full-screen view | FR13.4 | — (Phase 15) | unit |
 | FU-153 | `PhoneRecorder.test.jsx` | FR13.4: a desktop keeps the old flow: no full-screen view, no Switch camera and no upright message | FR13.4 | — (Phase 15) | unit |
 | FU-154 | `FileUpload.test.jsx` | QA-20: the sound note is below the black preview, not on it, and is not shown when there is no preview | QA-20 | — (Phase 15) | unit |
+| FU-155 | `CameraDebug.test.jsx` | A1: it appears only with ?camdebug=1 | FR13.4 | — (Phase 16) | unit |
+| FU-156 | `CameraDebug.test.jsx` | A1: it lists the settings, the capabilities, the crop and the screen | FR13.4 | — (Phase 16) | unit |
+| FU-157 | `CameraDebug.test.jsx` | A1: a browser without getCapabilities says so, and no crop reads "off" | FR13.4 | — (Phase 16) | unit |
+| FU-158 | `CameraDebug.test.jsx` | A1: Copy puts the whole readout on the clipboard | FR13.4 | — (Phase 16) | unit |
+| FU-159 | `CameraDebug.test.jsx` | A1: a refused clipboard says how to copy by hand | FR13.4 | — (Phase 16) | unit |
+| FU-160 | `camera.test.js` | A2: the 3:4 crop keeps 42% of a 16:9 picture's width (9:16 kept 32%) and 56% of a 4:3 one | FR13.4 | — (Phase 16) | unit |
+| FU-161 | `camera.test.js` | A2: only a picture that is landscape while the phone is upright is cropped | FR13.4 | — (Phase 16) | unit |
+| FU-162 | `camera.test.js` | A2: a zoomed-in camera is set to its minimum zoom; one at its minimum, or without zoom, is left alone | FR13.4 | — (Phase 16) | unit |
+| FU-163 | `phoneCamera.test.jsx` | A2: a zoomed camera is set to its widest before it is used, and a sideways phone is not cropped | FR13.4 | — (Phase 16) | unit |
+| FU-164 | `PhoneRecorder.test.jsx` | B1: on a phone the take is reviewed inside the full-screen view, with Submit & next under the thumb | FR13.4, FR13.6 | — (Phase 16) | unit |
+| FU-165 | `PhoneRecorder.test.jsx` | B3: the next sign opens with the full-screen view still open and Record ready | FR13.4 | — (Phase 16) | unit |
+| FU-166 | `PhoneRecorder.test.jsx` | B5: opened from "Start recording", a phone opens the camera view by itself | FR13.4 | — (Phase 16) | unit |
+| FU-167 | `PhoneRecorder.test.jsx` | B5: opened from "Start recording", a desktop shows the recorder with Start recording focused | FR13.4 | — (Phase 16) | unit |
+| FU-168 | `PhoneRecorder.test.jsx` | C9.1: on a phone, under the example: Start recording and Upload a video file, without the old heading and paragraph | FR13.4 | — (Phase 16) | unit |
+| FU-169 | `SubmitFlow.test.jsx` | B1-B3: Submit & next holds the take for Undo and opens the next unrecorded sign, with the camera still on | FR13.6 | — (Phase 16) | unit |
+| FU-170 | `SubmitFlow.test.jsx` | B2: Undo brings the take back to its sign for review | FR13.6 | — (Phase 16) | unit |
+| FU-171 | `SubmitFlow.test.jsx` | B3: after the last sign of a category, "Category done" offers the next category, opened ready to record, or the library | FR13.6 | — (Phase 16) | unit |
+| FU-172 | `SubmitFlow.test.jsx` | B4: leaving the player page turns the camera off | FR13.4 | — (Phase 16) | unit |
+| FU-173 | `SubmitFlow.test.jsx` | B4: a tab hidden for over a minute turns the camera off; back sooner, it stays on | FR13.4 | — (Phase 16) | unit |
+| FU-174 | `TakeReview.test.jsx` | B1: Submit & next, Retake and Trim; Submit & next and Retake do what they say | FR13.6 | — (Phase 16) | unit |
+| FU-175 | `TakeReview.test.jsx` | B2: the trim applies when a handle is let go, not while it moves; while it moves the take shows that moment | FR13.6 | — (Phase 16) | unit |
+| FU-176 | `TakeReview.test.jsx` | C9.10: Mirror is a small toggle inside the trim area; on a phone the trim is a sheet with Done | FR13.6 | — (Phase 16) | unit |
+| FU-177 | `TakeReview.test.jsx` | B6: a file waits for "I recorded it myself", says why, and the tick is reported to be kept for the session | FR13.8 | — (Phase 16) | unit |
+| FU-178 | `TakeReview.test.jsx` | C9.6: "How submitting works" shows once per account; after Got it it stays away for that account only | FR13.6 | — (Phase 16) | unit |
+| FU-179 | `TakeReview.test.jsx` | B1: a take that cannot be queued says why and stays | FR13.6 | — (Phase 16) | unit |
+| FU-180 | `TakeReview.test.jsx` | B1: with the upload queue full, Submit & next waits and says so | FR13.6 | — (Phase 16) | unit |
+| FU-181 | `UploadQueueProvider.test.jsx` | B2: a submitted take waits with Undo before it uploads, then uploads on its own | FR13.6 | — (Phase 16) | unit |
+| FU-182 | `UploadQueueProvider.test.jsx` | B2: Undo takes the take back, with its trim, and nothing is uploaded | FR13.6 | — (Phase 16) | unit |
+| FU-183 | `UploadQueueProvider.test.jsx` | B2: submitting the next take uploads the held one at once, and closing the toast does too | FR13.6 | — (Phase 16) | unit |
+| FU-184 | `signOrder.test.js` | C9.7: unrecorded signs come first, recorded ones last, each group in category order | FR13.5 | — (Phase 16) | unit |
+| FU-185 | `signOrder.test.js` | B3: the next sign is the next unrecorded one after this one, then from the start of the category | FR13.5 | — (Phase 16) | unit |
+| FU-186 | `signOrder.test.js` | B3: with everything recorded it is simply the next sign, and after the last one there is none (Category done) | FR13.5 | — (Phase 16) | unit |
+| FU-187 | `signOrder.test.js` | B5: Start recording opens the first unrecorded sign of a category, or its first sign when all are recorded | FR13.5 | — (Phase 16) | unit |
+| FU-188 | `signOrder.test.js` | C9.7: categories with something left to record come first | FR13.5 | — (Phase 16) | unit |
+| FU-189 | `PublicPages.test.jsx` | C1: keeps the hero, a 3-step How it works, the live counts and one call to action | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-190 | `PublicPages.test.jsx` | C2: the perks and unbuilt-feature cards are gone from the landing page and the FAQ | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-191 | `PublicPages.test.jsx` | C1: the old landing anchor /#contact opens the page /contact | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-192 | `PublicPages.test.jsx` | C1: About, Policy and Contact are real pages, linked from the header and the footer | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-193 | `PublicPages.test.jsx` | C1: the policy page lists the data and privacy guidelines and points to the contact form | UI 3.1.1.3 | — (Phase 16) | unit |
+| FU-194 | `PublicPages.test.jsx` | C5: the contact page copy does not talk about deletion; that wording belongs to the deletion topic | FR13.13 | — (Phase 16) | unit |
+| FU-195 | `PublicPages.test.jsx` | C5: on a phone the deletion explanation waits behind "What happens next?" | FR13.13, FR13.4 | — (Phase 16) | unit |
+| FU-196 | `PublicPages.test.jsx` | C5: on a desktop the deletion explanation is shown as it is | FR13.13 | — (Phase 16) | unit |
+| FU-197 | `UploadQueueProvider.test.jsx` | Q1: one take uploading and five waiting fit; a seventh waits | FR13.8 | — (Phase 16) | unit |
+| FU-198 | `UploadQueueProvider.test.jsx` | Q2: the queued takes are capped at 300 MB in all; an empty queue always takes one | FR13.7, FR13.8 | — (Phase 16) | unit |
+| FU-199 | `UploadQueueProvider.test.jsx` | Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason | FR13.8 | — (Phase 16) | unit |
+| FU-200 | `UploadQueueProvider.test.jsx` | Q4: a large take waits while big ones are queued, even with fewer than six takes | FR13.7, FR13.8 | — (Phase 16) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 
@@ -698,7 +772,7 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-02 | `Login.test.jsx` | shows the server message when the credentials are refused | FR13.1 | — | integration |
 | FI-03 | `Login.test.jsx` | puts field errors from a 422 next to their input | FR13.1 | — | integration |
 | FI-04 | `Login.test.jsx` | never reaches the network when the form itself is invalid | FR13.1 | — | integration |
-| FI-05 | `Contact.test.jsx` | C2: a signed-in contributor who opens the landing page directly gets the signed-in form | FR13.13, UI 3.1.1.3 | C2 | integration |
+| FI-05 | `Contact.test.jsx` | C2: a signed-in contributor who opens the contact page directly gets the signed-in form | FR13.13, UI 3.1.1.3 | C2 | integration |
 | FI-06 | `Contact.test.jsx` | C2: a signed-in contributor sends a general message and sees the confirmation | FR13.13 | C2 | integration |
 | FI-07 | `Contact.test.jsx` | C2: a signed-out deletion request goes to the verify page with the message id | FR13.13 | C2 | integration |
 | FI-08 | `Contact.test.jsx` | C2: a signed-in deletion request needs no code and shows the confirmation | FR13.13 | C2 | integration |
@@ -773,6 +847,8 @@ Rendered with the real router, providers and API client; only the network is moc
 | FI-77 | `apiClient.test.js` | API client: unreadable stored notifications read as none | — (API client, no SRS requirement) | — | integration |
 | FI-78 | `apiClient.test.js` | API client: a reference video and the demo video report upload progress when asked | FR13.11 | — (Phase 13) | integration |
 | FI-79 | `apiClient.test.js` | API client: an uploaded video file goes to /submissions/file with the declaration first and a generic file name | FR13.8 | — (Phase 14) | integration |
+| FI-80 | `AdminSubmissions.test.jsx` | E3: Delete asks first, naming the submission, then sends DELETE with the id repeated and removes the row | FR13.12 | — (Phase 16) | integration |
+| FI-81 | `AdminSubmissions.test.jsx` | E3: a failed delete keeps the row and says why | FR13.12 | — (Phase 16) | integration |
 
 ## 6. End-to-end tests — `e2e/tests/`
 
@@ -818,13 +894,23 @@ API with an in-memory database.
 | E-35 | `file-upload.spec.js` | FR13.8: choose a video file, trim it, tick the declaration and submit; it is accepted and stored as an upload | FR13.8 | — (Phase 14) | E2E |
 | E-36 | `file-upload.spec.js` | FR13.7: a video file over 300 MB is refused in the browser with the limit, and nothing is uploaded | FR13.7 | — (Phase 14) | E2E |
 | E-37 | `phone-recording.spec.js` | FR13.4: on a phone the camera fills the screen with the example in a corner; the take is portrait, the screen stays awake, and it is submitted | FR13.4 | — (Phase 15) | E2E |
-| E-38 | `phone-recording.spec.js` | FR13.4: a phone camera that answers in landscape is cropped to 9:16, so the recording is still portrait | FR13.4 | — (Phase 15) | E2E |
+| E-38 | `phone-recording.spec.js` | FR13.4/A2: a phone camera that answers in landscape is cropped to 3:4, so the recording is still portrait | FR13.4 | — (Phase 15) | E2E |
 | E-39 | `phone-recording.spec.js` | FR13.4: Switch camera stops the old camera first, shows the back camera unmirrored, is off during a take, and is remembered for the session | FR13.4 | — (Phase 15) | E2E |
 | E-40 | `phone-recording.spec.js` | FR13.4: a sideways phone cannot record: the message shows, Record is disabled and the countdown waits until it is upright | FR13.4 | — (Phase 15) | E2E |
 | E-41 | `phone-recording.spec.js` | QA-20: the full-screen camera view has no serious accessibility problems | QA-20 | — (Phase 15) | E2E |
 | E-42 | `phone-layout.spec.js` | FR13.4: every contributor page fits 360×800 and 412×915: no sideways scrolling, nothing cut off, and 44 px tap targets | FR13.4 | — (Phase 15) | E2E |
 | E-43 | `phone-layout.spec.js` | QA-20: every contributor page has no serious accessibility problems at 360×800 and 412×915 | QA-20 | — (Phase 15) | E2E |
 | E-44 | `phone-layout.spec.js` | FR13.4: the pages still fit a phone when the site fonts have not loaded and a wide fallback font is drawn | FR13.4 | — (Phase 15) | E2E |
+| E-45 | `phone-recording.spec.js` | A1/A2: ?camdebug=1 shows what the camera sends; the phone asks for the camera's own picture (no aspect ratio, resizeMode none) | FR13.4 | — (Phase 16) | E2E |
+| E-46 | `record-three.spec.js` | B7: three signs in a row on a desktop: 3 clicks each, no scrolling, no editor page | FR13.4, FR13.6 | — (Phase 16) | E2E |
+| E-47 | `phone-record-three.spec.js` | B7: three signs in a row on a phone at 360×800 and 412×915: 3 taps each, no scrolling, no editor page, one camera request | FR13.4, FR13.6 | — (Phase 16) | E2E |
+| E-48 | `phone-upload-three.spec.js` | B6/B7: three video files in a row on a phone: the declaration is ticked once, no scrolling, no editor page | FR13.8 | — (Phase 16) | E2E |
+| E-49 | `landing-layout.spec.js` | C1: the landing page is under 3 screens tall at 360×800 and under 2 at 1440×900 | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-50 | `landing-layout.spec.js` | C3: the cyan circle sits behind the hero photo, not on it | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-51 | `landing-layout.spec.js` | C4: "Contribute for a purpose." keeps "for a" together and "purpose." on its own last line at 1280, 1440 and 1920 wide | UI 3.1.1.3 | — (Phase 16) | E2E |
+| E-52 | `phone-layout.spec.js` | C6: on a phone every link, checkbox label and menu is 44 px to tap, no text is under 14 px, and fields are 16 px | FR13.4, QA-20 | — (Phase 16) | E2E |
+| E-53 | `phone-layout.spec.js` | C7: every admin page fits 360×800 and 412×915: tables scroll inside their own box, the page never scrolls sideways | FR13.4 | — (Phase 16) | E2E |
+| E-54 | `record-slow-uploads.spec.js` | Q5: with every upload hanging, four signs are still submitted in a row, and all four arrive once the connection is back | FR13.6, FR13.8 | — (Phase 16) | E2E |
 
 ## 7. Gaps to close in later phases
 

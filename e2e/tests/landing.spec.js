@@ -12,8 +12,19 @@ test.describe('landing page', () => {
     await page.goto('/')
 
     await expect(page.getByRole('link', { name: 'Log in' }).first()).toBeVisible()
-    await expect(page.locator('#contact')).toBeAttached()
-    await expect(page.locator('#policy')).toBeAttached()
+    // Phase 16 (C1): Contact and Policy are pages of their own, linked from the header, and the
+    // old #contact and #policy links open them.
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    if (await nav.isVisible()) {
+      await expect(nav.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact')
+      await expect(nav.getByRole('link', { name: 'Policy' })).toHaveAttribute('href', '/policy')
+    }
+    await page.goto('/#contact')
+    await expect(page).toHaveURL(/\/contact$/)
+    await expect(page.locator('form.contact-card')).toBeAttached()
+    await page.goto('/#policy')
+    await expect(page).toHaveURL(/\/policy$/)
+    await expect(page.getByRole('heading', { name: /Data & privacy/ })).toBeVisible()
     expect(problems).toEqual([])
   })
 

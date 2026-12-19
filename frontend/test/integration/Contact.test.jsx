@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthContext } from '../../src/context/AuthContext'
 import ContactForm from '../../src/components/ContactForm'
 import AuthProvider from '../../src/context/AuthProvider'
-import Landing from '../../src/pages/Landing'
+import Contact from '../../src/pages/Contact'
 import { server, setupMockApi } from '../support/mswServer'
 
 /**
@@ -52,13 +52,14 @@ const captureContact = (response) => {
 
 afterEach(cleanup)
 
-describe('contact form on the landing page', () => {
-  it('C2: a signed-in contributor who opens the landing page directly gets the signed-in form', async () => {
+// Phase 16 (C1): the form moved from the landing page to its own page, /contact.
+describe('contact form on the contact page', () => {
+  it('C2: a signed-in contributor who opens the contact page directly gets the signed-in form', async () => {
     server.use(
       http.get('*/api/v1/auth/session', () => HttpResponse.json({ data: { ...USER, role: 'user', status: 'active' } })),
       http.get('*/api/v1/public/stats', () => HttpResponse.json({ data: {} })),
     )
-    render(<MemoryRouter><AuthProvider><Landing /></AuthProvider></MemoryRouter>)
+    render(<MemoryRouter><AuthProvider><Contact /></AuthProvider></MemoryRouter>)
 
     await waitFor(() => expect(screen.getByLabelText('Contact topic').value).toBe('general'))
     expect(screen.getByLabelText('Email address').value).toBe('sara@example.com')

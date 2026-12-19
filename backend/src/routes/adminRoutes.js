@@ -16,6 +16,7 @@ import {
   deletionLookupQuerySchema,
   messageStatusSchema,
   messagesQuerySchema,
+  removeSubmissionQuerySchema,
   removeSubmissionsQuerySchema,
   removeUserQuerySchema,
   updateUserStatusSchema,
@@ -41,6 +42,8 @@ router.get('/stats', validate({ query: statsQuerySchema }), adminController.stat
 // B5: every submission, filtered and a page at a time, and the streamed export for the ML team.
 router.get('/submissions', validate({ query: adminSubmissionsQuerySchema }), adminController.submissions)
 router.get('/submissions/export', validate({ query: exportSubmissionsQuerySchema }), adminController.exportSubmissions)
+// Phase 16 (E3): delete one submission and its stored file (the id is repeated in ?confirm=).
+router.delete('/submissions/:id', validate({ params: idParams, query: removeSubmissionQuerySchema }), adminController.removeSubmission)
 // S7: who did what, and when.
 router.get('/audit', validate({ query: auditQuerySchema }), adminController.audit)
 router.get('/messages', validate({ query: messagesQuerySchema }), contactController.list)

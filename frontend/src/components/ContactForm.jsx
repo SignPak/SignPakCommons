@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { PHONE_QUERY } from '../utils/camera'
 import Field from './Field'
 import { Alert, Arrow, Button } from './ui'
 import { api } from '../services/api'
@@ -26,6 +28,7 @@ export default function ContactForm() {
   // (Landing keys it by user), so nothing can be chosen, typed or sent before then.
   const { user, sessionChecked } = useAuth()
   const navigate = useNavigate()
+  const phone = useMediaQuery(PHONE_QUERY)
   const topics = TOPICS.filter((topic) => user || !topic.signedInOnly)
   const [values, setValues] = useState(() => ({
     topic: topics[0].value,
@@ -82,6 +85,17 @@ export default function ContactForm() {
   }
 
   const isDeletion = values.topic === DELETION_TOPIC
+  const explainer = (
+    <p className="contact-note" data-testid="deletion-explainer">
+      You can send this request before or after deleting your account, at any time. Use the email
+      from your contributor account so the team can find your data.
+      {user
+        ? ' Because you are logged in, your request is confirmed straight away.'
+        : ' We will email a six-digit code to that address to confirm the request is yours. If the account no longer exists, the team will check the request by hand and may ask for more information.'}
+      {' '}Deleting your account alone does not delete your recordings. Recordings already used in a
+      released model cannot be removed from that model.
+    </p>
+  )
   return (
     <form className="contact-card" onSubmit={submit} noValidate>
       <Field
@@ -96,17 +110,10 @@ export default function ContactForm() {
       >
         {topics.map((topic) => <option key={topic.value} value={topic.value}>{topic.label}</option>)}
       </Field>
-      {isDeletion && (
-        <p className="contact-note" data-testid="deletion-explainer">
-          You can send this request before or after deleting your account, at any time. Use the email
-          from your contributor account so the team can find your data.
-          {user
-            ? ' Because you are logged in, your request is confirmed straight away.'
-            : ' We will email a six-digit code to that address to confirm the request is yours. If the account no longer exists, the team will check the request by hand and may ask for more information.'}
-          {' '}Deleting your account alone does not delete your recordings. Recordings already used in a
-          released model cannot be removed from that model.
-        </p>
-      )}
+      {/* C5: the deletion wording shows only for that topic; on a phone it waits behind "What happens next?". */}
+      {isDeletion && (phone
+        ? <details className="contact-more"><summary>What happens next?</summary>{explainer}</details>
+        : explainer)}
       <Field
         label="Your name"
         name="name"

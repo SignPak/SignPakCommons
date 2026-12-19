@@ -26,7 +26,7 @@ test('B1: a failing file removal still releases the submission cooldown and reth
   replace(t, videoRepo, 'findById', async () => ({ _id: 'video-1', title: 'Hello', status: 'published', category: 'category-1' }))
   replace(t, categoryRepo, 'findById', async () => ({ _id: 'category-1', label: 'Daily' }))
   replace(t, submissionRepo, 'claimCooldown', async () => new Date())
-  replace(t, submissionRepo, 'countForPair', async () => 0)
+  replace(t, submissionRepo, 'nextTakeNumber', async () => 1)
   replace(t, storageService, 'archive', async () => ({ driver: 'gdrive-archive', key: 'drive-file-1' }))
   replace(t, submissionRepo, 'create', async () => { throw databaseDown })
   replace(t, storageService, 'remove', async () => { throw storageFailure() })
@@ -52,7 +52,7 @@ test('B1: a failing cooldown release is logged and does not hide the original er
   replace(t, videoRepo, 'findById', async () => ({ _id: 'video-1', title: 'Hello', status: 'published', category: 'category-1' }))
   replace(t, categoryRepo, 'findById', async () => ({ _id: 'category-1', label: 'Daily' }))
   replace(t, submissionRepo, 'claimCooldown', async () => new Date())
-  replace(t, submissionRepo, 'countForPair', async () => 0)
+  replace(t, submissionRepo, 'nextTakeNumber', async () => 1)
   replace(t, storageService, 'archive', async () => { throw archiveDown })
   replace(t, submissionRepo, 'releaseCooldown', async () => { throw new Error('release failed') })
 

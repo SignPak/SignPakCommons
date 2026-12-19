@@ -131,4 +131,11 @@
   .admin-submission-table { min-width: 60rem; }
   .admin-downloads { @apply flex flex-wrap gap-2; }
   .admin-load-more { @apply mt-4 flex items-center justify-between gap-3; }
+
+  /* Phase 16 (C7): on a phone every admin button and field is 44 px tall; the tables already scroll in their own box. */
+  @media (max-width: 767px) {
+    .admin-body .btn, .admin-body .inline-input, .admin-body button { @apply min-h-11; }
+    .admin-body button { @apply min-w-11; }
+    .admin-row-actions .btn, .restriction-list .btn, .contributor-chosen .btn { @apply min-h-11 text-sm; }
+  }
 }

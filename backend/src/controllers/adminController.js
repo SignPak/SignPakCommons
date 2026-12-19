@@ -1,7 +1,7 @@
 import { auditService } from '../services/auditService.js'
 import { deletionLookupService } from '../services/deletionLookupService.js'
 import { statsService } from '../services/statsService.js'
-import { EXPORT_COLUMNS, submissionService } from '../services/submissionService.js'
+import { BY_SIGN_COLUMNS, EXPORT_COLUMNS, submissionService } from '../services/submissionService.js'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { asyncHandler } from '../utils/asyncHandler.js'
@@ -18,27 +18,31 @@ export const adminController = {
   userSubmissions: asyncHandler(async (req, res) => ok(res, await submissionService.pageForUser(req.params.id, req.query))),
   removeUserSubmissions: asyncHandler(async (req, res) => ok(res, await submissionService.removeAllForUser(req.params.id, req.user, { requestMessageId: req.query.requestMessageId ?? null }))),
   deletionLookup: asyncHandler(async (req, res) => ok(res, await deletionLookupService.find(req.query))),
+  // Phase 16 (E3): one submission, permanently.
+  removeSubmission: asyncHandler(async (req, res) => ok(res, await submissionService.removeOne(req.params.id, req.user, req.query))),
   // B5: the admin submissions list and the ML export.
   submissions: asyncHandler(async (req, res) => ok(res, await submissionService.adminPage(req.query))),
   exportSubmissions: asyncHandler(async (req, res) => {
-    const { format, ...filters } = req.query
-    const rows = await submissionService.exportRows(filters, req.user, { format })
+    const { format, view, ...filters } = req.query
+    const rows = await submissionService.exportRows(filters, req.user, { format, view })
+    const columns = view === 'by-sign' ? BY_SIGN_COLUMNS : EXPORT_COLUMNS
     const date = new Date().toISOString().slice(0, 10)
+    const name = view === 'by-sign' ? 'signpak-by-sign' : 'signpak-submissions'
     res.status(200)
     res.set({
       'Content-Type': format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="signpak-submissions-${date}.${format}"`,
+      'Content-Disposition': `attachment; filename="${name}-${date}.${format}"`,
       'Cache-Control': 'no-store',
     })
     // B5: stream.pipeline pulls one chunk at a time as the client reads (backpressure), and when
     // the client goes away it destroys the source, which closes the generators and with them the
     // MongoDB cursor (see submissionService.exportRows).
     async function* chunks() {
-      if (format === 'csv') yield CSV_BOM + csvRow(EXPORT_COLUMNS)
+      if (format === 'csv') yield CSV_BOM + csvRow(columns)
       else yield '['
       let first = true
       for await (const row of rows) {
-        yield format === 'csv' ? csvRow(EXPORT_COLUMNS.map((column) => row[column])) : `${first ? '' : ','}\n${JSON.stringify(row)}`
+        yield format === 'csv' ? csvRow(columns.map((column) => row[column])) : `${first ? '' : ','}\n${JSON.stringify(row)}`
         first = false
       }
       if (format === 'json') yield first ? ']' : '\n]'

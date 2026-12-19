@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/Layouts'
 import { GuestOnly, RequireAdmin, RequireAuth } from './components/RouteGuards'
 import { PageState, ButtonLink } from './components/ui'
@@ -9,14 +9,17 @@ import Landing from './pages/Landing'
 // Every page but the landing page is loaded on first visit, so it stays out of the main chunk
 // every visitor downloads (FIX-PLAN Phase 9 item 4: under 300 kB, checked by
 // scripts/checkBundleSize.js). The layouts' <Suspense> shows a loading line meanwhile.
+const About = lazy(() => import('./pages/About'))
 const CategoryBrowser = lazy(() => import('./pages/CategoryBrowser'))
 const Consent = lazy(() => import('./pages/Consent'))
+const Contact = lazy(() => import('./pages/Contact'))
 const ContactVerify = lazy(() => import('./pages/ContactVerify'))
 const Demo = lazy(() => import('./pages/Demo'))
 const Faq = lazy(() => import('./pages/Faq'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const Home = lazy(() => import('./pages/Home'))
 const Login = lazy(() => import('./pages/Login'))
+const Policy = lazy(() => import('./pages/Policy'))
 const Player = lazy(() => import('./pages/Player'))
 const ProfileDashboard = lazy(() => import('./pages/ProfileDashboard'))
 const Signup = lazy(() => import('./pages/Signup'))
@@ -38,6 +41,10 @@ export default function App() {
       <Route index element={<Landing />} />
       <Route path="demo" element={<Demo />} />
       <Route path="faq" element={<Faq />} />
+      {/* Phase 16 (C1): real pages; the old /#about, /#policy and /#contact links open them (Landing). */}
+      <Route path="about" element={<About />} />
+      <Route path="policy" element={<Policy />} />
+      <Route path="contact" element={<Contact />} />
       {/* D4: outside the guards, because the sender may be signed out or have no account any more. */}
       <Route path="contact/verify" element={<ContactVerify />} />
       <Route element={<GuestOnly />}>
@@ -71,8 +78,6 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="contact" element={<Navigate to={paths.contact} replace />} />
-      <Route path="policy" element={<Navigate to={paths.policy} replace />} />
       <Route path="*" element={<PageState eyebrow="404" title="Page not found." action={<ButtonLink to={paths.home}>Back home</ButtonLink>}>That page doesn't exist or has moved.</PageState>} />
     </Route>
   </Routes>

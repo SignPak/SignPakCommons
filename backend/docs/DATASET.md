@@ -21,18 +21,23 @@ Columns, in order:
 | Column | Meaning |
 | --- | --- |
 | `submissionId` | The submission's id, and the clip's file name. |
-| `userId` | The contributor's account id (no name or email is ever exported). |
+| `userId` | The contributor's account id. No email address is ever exported; from Phase 16 the contributor's name appears only in `contributorFolder` and `archivePath` (the owner's decision). |
 | `videoId`, `videoTitle` | The reference video. |
 | `categoryId`, `categoryLabel` | The video's **current** category (empty if it has none now). |
 | `driveFileId` | The recording's storage key: the Drive file id, or a path for local storage. |
-| `archivePath` | The Drive folder path, when recorded. |
+| `archivePath` | The file's path in the archive, when recorded. From Phase 16: `commons/<Name (id6)>/<Category>/<Sign>/<sign_slug>__take-NN__<YYYY-MM-DD>.<ext>`; older recordings keep the `commons/<userId>_<n>/…` path until `scripts/migrateDriveLayout.js` is run. |
 | `mimeType`, `size` | The stored file's type and size in bytes. |
 | `duration` | The length the browser reported, in seconds (for `source: upload`, the length the server measured). |
 | `trimStart`, `trimEnd` | The part to keep, in seconds from the start. |
 | `mirrored` | `true` if the contributor recorded mirrored; the clip is flipped back. |
 | `submittedAt` | When it was submitted (ISO 8601, UTC). |
 | `storageDriver` | `gdrive-archive` (Drive) or `local` (the API's own disk, for development). |
+| `takeNumber` | Phase 16: which take of this sign by this contributor it is (1, 2, …), as in the file name. Empty for older recordings until `scripts/migrateDriveLayout.js` has run. |
+| `contributorFolder` | Phase 16: the contributor's archive folder, `<Name (id6)>`. Empty for older recordings until the migration has run. |
 | `source` | Phase 14: `camera` (recorded in the browser, WebM or MP4 as the browser made it) or `upload` (a video file the contributor uploaded). An upload is stored already converted: H.264 MP4, no sound, upright, short side 720, no metadata; its `duration` is the server's own measurement. Submissions from before Phase 14 are `camera`. |
+
+Admin → Submissions can also export **by sign** (`?view=by-sign`, Phase 16): one row per take,
+grouped sign → contributor → take, with a Drive link for each (`backend/docs/API.md`).
 
 ## 2. Set up the machine
 

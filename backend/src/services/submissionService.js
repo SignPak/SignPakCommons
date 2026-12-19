@@ -6,6 +6,7 @@ import { userRepo } from '../repositories/userRepo.js'
 import { categoryRepo } from '../repositories/categoryRepo.js'
 import { videoRepo } from '../repositories/videoRepo.js'
 import { AppError, conflict, notFound, validationError } from '../utils/AppError.js'
+import { archiveLocation, contributorFolderOf } from '../utils/archiveNames.js'
 import { attemptCleanup } from '../utils/cleanup.js'
 import { hashEmail } from '../utils/emailHash.js'
 import { logger } from '../utils/logger.js'
@@ -15,7 +16,6 @@ import { probeVideo, withConvertedVideo } from './media/videoProcessing.js'
 import { storageService } from './storage/index.js'
 
 const cooling = (remainingMs) => conflict(`Wait ${Math.ceil(remainingMs / 1000)}s before recording this video again.`)
-const archiveSlug = (value) => String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'untitled'
 
 function assertTrimIsSane({ trimStart, trimEnd, duration }) {
   if (duration <= 0 || duration > MAX_RECORDING_SECONDS) throw validationError({ duration: `A recording must be between 0 and ${MAX_RECORDING_SECONDS} seconds.` })
@@ -39,8 +39,43 @@ async function submittableVideo(videoId) {
 }
 
 /**
- * Claims the per-video cooldown, stores the file with `archive(folder, videoName)` and writes the
+ * Phase 16 (D2): the contributor's folder follows their name. If it was named differently last
+ * time, that one folder is renamed (one files.update) before the upload, so their takes never
+ * scatter over two folders. A failed rename is logged and the upload goes on.
+ */
+async function renameContributorFolder(user, name) {
+  const stored = user.archiveFolder
+  if (!stored?.id || !stored.name || stored.name === name) return
+  try {
+    if (await storageService.renameArchiveFolder(stored.id, name)) {
+      await userRepo.setArchiveFolder(user._id, { id: stored.id, name })
+      user.archiveFolder = { id: stored.id, name }
+      logger.info({ userId: String(user._id) }, 'Renamed the contributor archive folder')
+    }
+  } catch (error) {
+    logger.error({ err: error, userId: String(user._id), folderId: stored.id }, 'Could not rename the contributor archive folder')
+  }
+}
+
+/** Phase 16 (D2): keeps the contributor folder's id on the user. Never fails the submission. */
+async function rememberContributorFolder(user, location) {
+  try {
+    const id = await storageService.archiveFolderId(location.contributorPath)
+    if (!id || (user.archiveFolder?.id === id && user.archiveFolder?.name === location.contributor)) return
+    await userRepo.setArchiveFolder(user._id, { id, name: location.contributor })
+  } catch (error) {
+    logger.error({ err: error, userId: String(user._id) }, 'Could not record the contributor archive folder')
+  }
+}
+
+/**
+ * Claims the per-video cooldown, stores the file with `archive(folder, fileStem)` and writes the
  * submission. On any failure the stored file is removed and the cooldown released.
+ *
+ * Phase 16 (D1): commons/<Name (id6)>/<Category>/<Sign>/<sign_slug>__take-NN__YYYY-MM-DD.<ext>.
+ * The take number is the highest this contributor has for the video plus one (older takes without
+ * a number count by how many there are), so a deleted take's number is never used again. It can't
+ * collide: the cooldown claimed first lets only one submission per (user, video) through at a time.
  */
 async function storeSubmission(user, video, category, archive, fields) {
   const cooldownStartedAt = await submissionRepo.claimCooldown(user._id, video._id, env.SUBMISSION_COOLDOWN_MS)
@@ -48,10 +83,12 @@ async function storeSubmission(user, video, category, archive, fields) {
 
   let recording
   try {
-    const sequence = await submissionRepo.countForPair(user._id, video._id)
-    const videoName = archiveSlug(video.title)
-    recording = await archive(`commons/${user._id}_${sequence}/${archiveSlug(category.label)}/${videoName}`, videoName)
-    return await submissionRepo.create({ user: user._id, video: video._id, ...fields, recording, cooldownStartedAt })
+    const takeNumber = await submissionRepo.nextTakeNumber(user._id, video._id)
+    const location = archiveLocation({ user, video, category, takeNumber, date: cooldownStartedAt, ext: '' })
+    await renameContributorFolder(user, location.contributor)
+    recording = await archive(location.folder, location.fileName)
+    await rememberContributorFolder(user, location)
+    return await submissionRepo.create({ user: user._id, video: video._id, ...fields, takeNumber, recording, cooldownStartedAt })
   } catch (error) {
     // B1: each step on its own, so a Drive failure here cannot leave the cooldown stuck,
     // and the contributor sees what actually went wrong, not the clean-up's error.
@@ -68,9 +105,21 @@ export const EXPORT_COLUMNS = [
   'submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel',
   'driveFileId', 'archivePath', 'mimeType', 'size', 'duration',
   'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver',
-  // Phase 14: 'camera' (recorded in the browser) or 'upload' (an uploaded video file).
+  // Phase 16 (D4): the take number in the file name, and the contributor folder ("Name (id6)",
+  // read from archivePath; older paths show their old folder until the layout migration runs).
+  'takeNumber', 'contributorFolder',
+  // Phase 14: 'camera' (recorded in the browser) or 'upload' (an uploaded video file). Still last.
   'source',
 ]
+
+/** Phase 16 (D4): the "by sign" export: sign → contributor → take → Drive link. */
+export const BY_SIGN_COLUMNS = [
+  'categoryLabel', 'videoTitle', 'videoId', 'contributorFolder', 'userId', 'takeNumber', 'submittedAt', 'submissionId', 'driveFileId', 'driveLink',
+]
+
+const DRIVE_DRIVERS = new Set(['gdrive', 'gdrive-archive'])
+/** A link that opens the file in Google Drive (for the team, who have access), or null on disk. */
+export const driveLink = (recording = {}) => (DRIVE_DRIVERS.has(recording.driver) && recording.key ? `https://drive.google.com/file/d/${encodeURIComponent(recording.key)}/view` : null)
 
 /** One export row from a submission (a lean document) and the video and category maps. */
 function exportRow(submission, videos, categories) {
@@ -95,8 +144,45 @@ function exportRow(submission, videos, categories) {
     mirrored: Boolean(submission.mirrored),
     submittedAt: new Date(submission.createdAt).toISOString(),
     storageDriver: recording.driver ?? null,
+    // Phase 16 (D4): in EXPORT_COLUMNS order, so the JSON keys match the CSV header.
+    takeNumber: submission.takeNumber ?? null,
+    contributorFolder: contributorFolderOf(recording.archivePath),
     source: submission.source ?? SUBMISSION_SOURCES.CAMERA,
   }
+}
+
+/** Phase 16 (D4): one row of the "by sign" export. */
+function bySignRow(submission, videos, categories) {
+  const row = exportRow(submission, videos, categories)
+  return {
+    categoryLabel: row.categoryLabel, videoTitle: row.videoTitle, videoId: row.videoId, contributorFolder: row.contributorFolder,
+    userId: row.userId, takeNumber: row.takeNumber, submittedAt: row.submittedAt, submissionId: row.submissionId,
+    driveFileId: row.driveFileId, driveLink: driveLink(submission.recording),
+  }
+}
+
+/**
+ * Phase 16 (D4): the "by sign" rows, one video at a time in library order (category, then the
+ * video's order), each video's takes by contributor and then by time. Still a stream: one
+ * database cursor per video, closed when that video is done or the export is abandoned.
+ */
+function bySignRows(filter, maps) {
+  const categoryOrder = new Map([...maps.categories.keys()].map((id, index) => [id, index]))
+  const videos = [...maps.videos.values()].sort((a, b) => (
+    (categoryOrder.get(String(a.category)) ?? Infinity) - (categoryOrder.get(String(b.category)) ?? Infinity)
+    || (a.order ?? 0) - (b.order ?? 0)
+    || a.title.localeCompare(b.title)
+  ))
+  return (async function* rows() {
+    for (const video of videos) {
+      const cursor = submissionRepo.exportCursor({ $and: [filter, { video: video._id }] }, { user: 1, createdAt: 1, _id: 1 })
+      try {
+        for await (const submission of cursor) yield bySignRow(submission, maps.videos, maps.categories)
+      } finally {
+        await cursor.close()
+      }
+    }
+  })()
 }
 
 async function lookupMaps() {
@@ -143,9 +229,9 @@ export const submissionService = {
     assertTrimIsSane(input)
 
     const { video, category } = await submittableVideo(input.videoId)
-    return storeSubmission(user, video, category, async (folder, videoName) => storageService.archive({
+    return storeSubmission(user, video, category, async (folder, fileStem) => storageService.archive({
       tempPath: upload.path, originalName: upload.originalname, mimeType: kind.mimeType, ext: kind.ext,
-      folder, fileName: `${videoName}${kind.ext}`,
+      folder, fileName: `${fileStem}${kind.ext}`,
     }), {
       trimStart: input.trimStart, trimEnd: input.trimEnd, mirrored: input.mirrored, duration: input.duration,
       source: SUBMISSION_SOURCES.CAMERA,
@@ -177,8 +263,8 @@ export const submissionService = {
       assertTrimIsSane({ trimStart, trimEnd, duration })
 
       const { video, category } = await submittableVideo(input.videoId)
-      return await storeSubmission(user, video, category, (folder, videoName) => withConvertedVideo(upload.path, (converted) => storageService.archive({
-        tempPath: converted, originalName: '', mimeType: 'video/mp4', ext: '.mp4', folder, fileName: `${videoName}.mp4`,
+      return await storeSubmission(user, video, category, (folder, fileStem) => withConvertedVideo(upload.path, (converted) => storageService.archive({
+        tempPath: converted, originalName: '', mimeType: 'video/mp4', ext: '.mp4', folder, fileName: `${fileStem}.mp4`,
       }), { signal }), {
         trimStart, trimEnd, mirrored: input.mirrored, duration, source: SUBMISSION_SOURCES.UPLOAD, selfDeclaredAt: new Date(),
       })
@@ -229,9 +315,10 @@ export const submissionService = {
    * cursor, so an export of any size streams without being held in memory. Writes one
    * submissions.export activity entry.
    */
-  async exportRows(filters, admin, { format }) {
+  async exportRows(filters, admin, { format, view = 'submissions' }) {
     const [filter, maps] = await Promise.all([submissionFilter(filters), lookupMaps()])
-    await auditService.record({ actor: admin, action: 'submissions.export', targetType: 'submissions', meta: { format, ...filters } })
+    await auditService.record({ actor: admin, action: 'submissions.export', targetType: 'submissions', meta: { format, ...(view === 'by-sign' ? { view } : {}), ...filters } })
+    if (view === 'by-sign') return bySignRows(filter, maps)
     const cursor = submissionRepo.exportCursor(filter)
     return (async function* rows() {
       try {
@@ -248,6 +335,29 @@ export const submissionService = {
   async pageForUser(userId, { limit, cursor }) {
     const page = await submissionRepo.pageForUser(userId, { limit, cursor })
     return { ...page, items: page.items.map((submission) => submission.toJSON()) }
+  },
+
+  /**
+   * Phase 16 (E3): an admin permanently deletes one submission (pre-launch test takes, for
+   * example). `confirm` must repeat the id. The stored file goes first; if it can't be removed the
+   * request fails (502) and the document is kept, so the pointer to the file is never lost. Writes
+   * one submission.delete activity entry naming what was deleted.
+   */
+  async removeOne(id, admin, { confirm } = {}) {
+    if (String(confirm) !== String(id)) throw validationError({ confirm: 'Type the submission ID to confirm.' })
+    const submission = await submissionRepo.findById(id)
+    if (!submission) throw notFound('That submission does not exist.')
+    await storageService.remove(submission.recording)
+    await submissionRepo.removeOne(submission._id)
+    const video = await videoRepo.findById(submission.video).catch(() => null)
+    await auditService.record({
+      actor: admin, action: 'submission.delete', targetType: 'submission', targetId: String(submission._id),
+      meta: {
+        videoId: String(submission.video), title: video?.title ?? null, userId: String(submission.user),
+        driveFileId: submission.recording?.key ?? null, archivePath: submission.recording?.archivePath ?? null, source: submission.source ?? SUBMISSION_SOURCES.CAMERA,
+      },
+    })
+    return { deleted: 1, id: String(submission._id) }
   },
 
   /**

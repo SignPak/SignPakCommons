@@ -7,6 +7,46 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 16: fewer taps, a framed phone camera, a readable archive (1.0.21 / 1.0.24), 2026-12-18
+
+- **Record, review, Submit & next:** after Stop the take loops where it was recorded, with
+  **Submit & next**, Retake and Trim (a bottom sheet on a phone, under the take on a desktop,
+  with Mirror in it). The trim applies when a handle is let go. There is no confirmation dialog:
+  a "Submitted — Undo" toast waits 5 s before the upload starts, and a one-time "How submitting
+  works" note explains it. The next unrecorded sign in the category opens by itself; after the
+  last, "Category done" offers the next category or the library. Per sign that is 3 presses
+  (Phase 15: 6 on a desktop, 7 on a phone), with no scrolling and no editor page. `/watch/edit`
+  still works as a link.
+- **Uploads never hold you up:** one take uploads while up to five more wait (300 MB of takes in
+  all, in the tab's memory), so Submit & next goes on to the next sign on a slow connection too.
+- **The camera stays on between signs** and goes off on Close camera, leaving the page, a tab
+  hidden for over a minute, sign-out and "Category done". The screen stays awake while the
+  camera view is open.
+- **Start recording** on Home's Keep contributing card and on category pages opens the first
+  unrecorded sign, ready to record. Recorded signs move to the end of category pages and Home.
+- **Video files** are reviewed the same way; "I recorded it myself" is ticked once a session
+  (it is still sent with every file).
+- **Phone camera:** asks for the camera's own picture (1280×720 ideal, `resizeMode: none`, no
+  aspect ratio) at its widest zoom; the fallback crop is 3:4 instead of 9:16 and runs only for a
+  landscape picture on an upright phone; the preview is no longer cropped. `?camdebug=1` shows
+  what the camera sends.
+- **Landing page** cut to the hero, How it works, the live counts and one call to action (1996 px
+  tall at 360×800, was 7576; 1484 px at 1440×900, was 4716). **About, Policy and Contact** are
+  pages of their own; the old `/#about`, `/#policy`, `/#contact` links open them. The perks
+  section (certificates, profile links, credits) is gone.
+- **Phones:** every link, label and button is 44 px to tap, no text is under 14 px, fields are
+  16 px, page titles are smaller, the upload corner never covers Record or Submit & next, and
+  admin pages fit 360 px with their tables scrolling in place.
+- **Drive archive:** `commons/<Name (id6)>/<Category>/<Sign>/<sign>__take-NN__<date>`, with take
+  numbers; `scripts/migrateDriveLayout.js` moves older recordings (dry run by default; not run in
+  production). Take numbers go up from the highest so far, so a deleted take's number is never
+  reused. The export gains `takeNumber`, `contributorFolder` and a by-sign view.
+- **Admin:** delete one submission (Drive file first, then the record, logged).
+- **Hardening:** ffmpeg/ffprobe read local files only; Mongoose `returnDocument: 'after'`
+  replaces `new: true`.
+- **Dependencies:** Vite 8.3.8 (GHSA-p4f5-76q4-ffq7, critical); `semver` 7.8.6 in the API
+  (GHSA-rfgr-cjwv-66j6, moderate).
+
 ## Phase 15: recording on a phone (1.0.19 / 1.0.22), 2026-12-13
 
 - **Phone mode** (a touch screen up to about 900 px wide, or a sideways phone): Start recording

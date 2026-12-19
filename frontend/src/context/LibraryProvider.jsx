@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Button, PageState } from '../components/ui'
 import { api } from '../services/api'
 import { paths } from '../routes/appRoutes'
+import { firstToRecord, nextSign, unfinishedFirst, unrecordedFirst } from '../utils/signOrder'
 import { useAuth } from './AuthContext'
 import { LibraryContext } from './LibraryContext'
 import { useUploadQueue } from './UploadQueueContext'
@@ -122,8 +123,21 @@ export default function LibraryProvider({ children }) {
     // Steers a contributor toward videos nobody has recorded yet, for the widest coverage.
     const nextUp = orderedPublished.find((item) => !contributedIds.has(item.id)) || null
 
+    // Phase 16 (B3, B5, C9.7): unrecorded signs first. `pending` adds ids that count as recorded
+    // although the server has not got them yet (the upload queue, the take just submitted).
+    const doneWith = (pending = []) => new Set([...contributedIds, ...pending])
+    const signsInOrder = (categoryId, pending) => unrecordedFirst(videosIn(categoryId), doneWith(pending))
+    const firstSignIn = (categoryId, pending) => firstToRecord(videosIn(categoryId), doneWith(pending))
+    const nextSignAfter = (video, pending) => nextSign(videosIn(video.categoryId), video.id, doneWith(pending))
+    const categoryFinished = (category, pending) => {
+      const done = doneWith(pending)
+      return videosIn(category.id).every((item) => done.has(item.id))
+    }
+    const categoriesInOrder = (pending) => unfinishedFirst(categories.filter((item) => videosIn(item.id).length), (category) => categoryFinished(category, pending))
+
     return {
       ...data, publishedVideos, orderedPublished, mySubmissions, videosIn, hasSubmission, submissionsFor, submissionCount, lastSubmissionAt, nextVideo, nextUp, refresh,
+      signsInOrder, firstSignIn, nextSignAfter, categoryFinished, categoriesInOrder,
       contributedCount: orderedPublished.filter((item) => contributedIds.has(item.id)).length,
       totalSubmissionCount: mySubmissions.length,
       cooldownMs: SUBMISSION_COOLDOWN_MS,

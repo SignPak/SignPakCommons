@@ -10,11 +10,16 @@
   .display-sm { font-size: 1.75rem; line-height: 1.05; }
   /* Phase 15: a long word never runs off a phone screen, whatever font has loaded; 360–399 px phones get a smaller hero. */
   .display { overflow-wrap: break-word; }
-  @media (max-width: 399px) { .display-xl { font-size: 3rem; } }
+  /* Phase 16 (C4): headings wrap into even lines, never one word left on a line of its own. */
+  .display { text-wrap: balance; }
+  /* Phase 16 (C7): smaller still on every phone, so a page's title does not fill the first screen. */
+  @media (max-width: 767px) { .display-xl { font-size: clamp(2.5rem, 11vw, 3.25rem); line-height: 0.95; } }
   .lede { @apply mt-4 max-w-xl text-lg leading-relaxed text-muted; }
   .eyebrow { @apply mb-4 inline-flex items-center gap-3 font-ui text-[0.8125rem] font-bold uppercase tracking-[.14em] text-secondary-ink; }
   .eyebrow::before { content: ''; @apply h-0.5 w-6 bg-current; }
   .eyebrow-light { color: var(--color-turquoise); }
+  /* Phase 16 (E3): a destructive action in a table row; 44 px tall for touch. */
+  .link-danger { @apply inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-danger underline underline-offset-4; }
   .link-accent { @apply cursor-pointer text-sm font-semibold text-accent-ink underline underline-offset-4 decoration-2 decoration-transparent transition-colors hover:decoration-current; }
   .empty-note { @apply py-6 text-base text-muted; }
 
@@ -27,7 +32,8 @@
   .brand-light .brand-accent { color: var(--color-turquoise); }
 
   /* ---------- Buttons ---------- */
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border-2 border-transparent px-6 py-2.5 font-ui text-[0.9375rem] font-bold leading-none tracking-[.01em] transition duration-150 disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border-2 border-transparent px-6 py-2.5 font-ui text-[0.9375rem] font-bold leading-none tracking-[.01em] transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-50; }
+  /* Phase 16: no opacity in the transition, so a button that becomes enabled (a pager once its page has loaded) is never shown half-faded, below the 4.5:1 contrast. */
   .btn:hover:not(:disabled) { transform: translateY(-1px); }
   .btn:active:not(:disabled) { transform: translateY(0); }
   .btn-block { @apply flex w-full justify-between text-left; }

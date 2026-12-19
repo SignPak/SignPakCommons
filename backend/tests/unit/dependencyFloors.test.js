@@ -20,6 +20,8 @@ const FLOORS = [
   { name: 'body-parser', fixed: '1.20.9', advisories: 'GHSA-27r3-jxmh-p828' },
   { name: 'qs', fixed: '6.16.1', advisories: 'GHSA-6pq8-jhm2-2vcw' },
   { name: 'ip-address', fixed: '10.7.4', advisories: 'GHSA-rxp7-6hxx-x8q5' },
+  // Phase 16 follow-up: through jsonwebtoken (ReDoS in range parsing, moderate).
+  { name: 'semver', fixed: '7.8.6', advisories: 'GHSA-rfgr-cjwv-66j6' },
 ]
 
 /** -1, 0 or 1 for plain x.y.z versions (pre-release tags are not expected here). */

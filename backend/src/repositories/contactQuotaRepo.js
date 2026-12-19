@@ -23,7 +23,7 @@ export const contactQuotaRepo = {
       await ContactDailyQuota.findOneAndUpdate(
         { _id: day, count: { $lt: maximum } },
         { $inc: { count: 1 } },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       return true
     } catch (error) {
@@ -31,7 +31,7 @@ export const contactQuotaRepo = {
       const updated = await ContactDailyQuota.findOneAndUpdate(
         { _id: day, count: { $lt: maximum } },
         { $inc: { count: 1 } },
-        { new: true },
+        { returnDocument: 'after' },
       )
       return Boolean(updated)
     }
@@ -46,7 +46,7 @@ export const contactQuotaRepo = {
     const claim = () => ContactSenderQuota.findOneAndUpdate(
       { key, day, count: { $lt: maximum } },
       { $inc: { count: 1 } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     )
     try {
       await claim()
@@ -57,7 +57,7 @@ export const contactQuotaRepo = {
       const updated = await ContactSenderQuota.findOneAndUpdate(
         { key, day, count: { $lt: maximum } },
         { $inc: { count: 1 } },
-        { new: true },
+        { returnDocument: 'after' },
       )
       return Boolean(updated)
     }

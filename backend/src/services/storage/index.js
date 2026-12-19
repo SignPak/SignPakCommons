@@ -203,6 +203,39 @@ export const storageService = {
     }
   },
 
+  /**
+   * Phase 16 (D2): the archive folder at `folderPath` (created if needed) and its id: a Drive
+   * folder id, or the path on disk for the local driver.
+   */
+  async archiveFolderId(folderPath) {
+    const driver = driverFor(archiveDriverName())
+    return driver.folderId ? driver.folderId(folderPath) : null
+  },
+
+  /**
+   * Phase 16 (D2): renames one archive folder by id (one files.update on Drive). Returns false
+   * when the driver keeps folders by path (local disk), where a rename would break stored keys.
+   */
+  async renameArchiveFolder(id, name) {
+    const driver = driverFor(archiveDriverName())
+    if (!driver.renameFolder) return false
+    await driver.renameFolder(id, name)
+    return true
+  },
+
+  /**
+   * Phase 16 (D3): moves and renames a stored file within its own driver. On Drive the file id
+   * (the key) is unchanged; on disk the key is the new path. Returns { key, moved }.
+   */
+  async moveStored(ref, { folder, fileName }) {
+    return driverFor(ref.driver).move(ref.key, { folder, fileName })
+  },
+
+  /** Phase 16 (D3): folder housekeeping for the layout migration, on the named driver. */
+  listFolders: (driverName, folderPath) => driverFor(driverName).listFolders(folderPath),
+  removeFolderIfEmpty: (driverName, folderPath) => driverFor(driverName).removeFolderIfEmpty(folderPath),
+  archiveDriverName: () => archiveDriverName(),
+
   /** Returns readable file stream descriptor by looking up stored driver name. */
   async describe(ref, cachedMetadata) {
     const driver = driverFor(ref.driver)

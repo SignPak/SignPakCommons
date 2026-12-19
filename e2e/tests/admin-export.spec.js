@@ -5,7 +5,7 @@ import { signUpThroughUi, uniqueEmail } from '../support/flows.js'
 
 /**
  * Phase 8 (B5): an admin downloads the ML export as CSV from Admin → Submissions, and its rows
- * are exactly the submissions this test made (ids, trim, mirror), with no name or email in it.
+ * are exactly the submissions this test made (ids, trim, mirror), with no email in it, and a name only in the contributor-folder columns (Phase 16).
  */
 
 const ADMIN = { email: process.env.ADMIN_EMAIL || 'admin@signpak.test', password: process.env.ADMIN_PASSWORD || 'Admin@12345' }
@@ -68,7 +68,7 @@ test('B5: an admin downloads the CSV export, and its rows match the submissions 
 
   expect(text.charCodeAt(0)).toBe(0xfeff)
   const [header, ...lines] = text.slice(1).trimEnd().split('\r\n').map((line) => line.split(','))
-  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source'])
+  expect(header).toEqual(['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'takeNumber', 'contributorFolder', 'source'])
   const rows = lines.map((line) => Object.fromEntries(header.map((name, i) => [name, line[i]])))
   expect(rows.map((row) => row.submissionId).sort()).toEqual(made.map((item) => item.id).sort())
   for (const item of made) {
@@ -78,5 +78,13 @@ test('B5: an admin downloads the CSV export, and its rows match the submissions 
     expect(row.driveFileId).toBeTruthy()
   }
   expect(text).not.toContain('@')
-  expect(text).not.toContain('Exporta')
+  // Phase 16 (the owner's decision): a name may appear in contributorFolder and archivePath only
+  // (and driveFileId here, since on the local driver the E2E server uses the key is the path).
+  const named = new Set(['contributorFolder', 'archivePath', 'driveFileId'])
+  for (const row of rows) {
+    expect(row.contributorFolder).toMatch(/^Exporta Contributor \([a-f\d]{6}\)$/)
+    for (const [column, value] of Object.entries(row)) {
+      if (!named.has(column)) expect(value, column).not.toContain('Exporta')
+    }
+  }
 })

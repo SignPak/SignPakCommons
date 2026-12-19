@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useInRouterContext, useNavigate } from 'react-router-dom'
 import UploadToaster from '../components/UploadToaster'
 import { api } from '../services/api'
 import { watchUrl } from '../routes/appRoutes'
 import { submissionLimitProblem } from '../utils/limits'
+import { QUEUE_FULL_MESSAGE, queueHasRoom } from '../utils/uploadQueue'
 import { useAuth } from './AuthContext'
 import { useNotifications } from './NotificationContext'
 import { UploadQueueContext } from './UploadQueueContext'
 
-/** One recording uploading and one waiting in the browser. Failed ones still hold a slot until retried or discarded. */
-export const MAX_QUEUED = 2
 const SUCCESS_TOAST_MS = 7000
+/** Phase 16 (B2): how long "Submitted — Undo" shows before the upload starts. */
+export const UNDO_MS = 5000
 
 let nextId = 0
 const newId = (prefix) => `${prefix}_${Date.now()}_${nextId++}`
@@ -26,7 +28,10 @@ export default function UploadQueueProvider({ children }) {
   const { user } = useAuth()
   const { notify } = useNotifications()
   const userId = user?.id
-  const [items, setItems] = useState([]) // { id, videoId, title, status: waiting|uploading|processing|failed, progress, startedAt, size, error, recording }
+  const [items, setItems] = useState([]) // { id, videoId, title, status: held|waiting|uploading|processing|failed, progress, startedAt, size, error, recording }
+  // Phase 16 (B2): timers that end each held take's Undo window, and the take last undone.
+  const holds = useRef(new Map())
+  const [restored, setRestored] = useState(null)
   const [toasts, setToasts] = useState([]) // finished uploads, shown briefly
   const [lastSubmission, setLastSubmission] = useState(null)
   const running = useRef(null) // { id, controller }
@@ -89,9 +94,19 @@ export default function UploadQueueProvider({ children }) {
   useEffect(() => () => {
     running.current?.controller.abort()
     running.current = null
+    holds.current.forEach((timer) => clearTimeout(timer))
+    holds.current.clear()
     setItems([])
     setToasts([])
+    setRestored(null)
   }, [userId])
+
+  /** B2: the Undo window of a held take ends (time up, toast closed, or another take submitted). */
+  const release = useCallback((id) => {
+    clearTimeout(holds.current.get(id))
+    holds.current.delete(id)
+    setItems((current) => current.map((item) => (item.id === id && item.status === 'held' ? { ...item, status: 'waiting' } : item)))
+  }, [])
 
   // Pending recordings only exist in this tab's memory, so warn before it is closed or reloaded.
   const pending = items.length > 0
@@ -102,15 +117,35 @@ export default function UploadQueueProvider({ children }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending])
 
-  const enqueue = useCallback((video, recording) => {
+  /**
+   * Adds a take to the queue. With `holdMs` (Phase 16, B2) it waits that long first, as
+   * "Submitted — Undo"; a take submitted meanwhile ends the wait of any held one at once.
+   */
+  const enqueue = useCallback((video, recording, { holdMs = 0 } = {}) => {
     if (!userId) return { ok: false, reason: 'Log in to submit recordings.' }
     const limitProblem = submissionLimitProblem(recording)
     if (limitProblem) return { ok: false, reason: limitProblem }
     if (items.some((item) => item.videoId === video.id)) return { ok: false, reason: 'This video is already in the upload queue.' }
-    if (items.length >= MAX_QUEUED) return { ok: false, reason: 'Two recordings are already queued. Submit this one when an upload finishes.' }
-    setItems((current) => [...current, { id: newId('upload'), videoId: video.id, title: video.title, status: 'waiting', progress: 0, size: recording.blob?.size ?? 0, error: '', recording }])
-    return { ok: true }
-  }, [items, userId])
+    if (!queueHasRoom(items, recording.blob?.size ?? 0)) return { ok: false, reason: QUEUE_FULL_MESSAGE }
+    items.filter((item) => item.status === 'held').forEach((item) => release(item.id))
+    const id = newId('upload')
+    const held = holdMs > 0
+    setItems((current) => [...current, { id, videoId: video.id, title: video.title, status: held ? 'held' : 'waiting', progress: 0, size: recording.blob?.size ?? 0, error: '', recording }])
+    if (held) holds.current.set(id, setTimeout(() => release(id), holdMs))
+    return { ok: true, id }
+  }, [items, release, userId])
+
+  /** B2: Undo takes a held take back out of the queue; the player page opens it for review again. */
+  const undo = useCallback((id) => {
+    const item = items.find((entry) => entry.id === id && entry.status === 'held')
+    if (!item) return false
+    clearTimeout(holds.current.get(id))
+    holds.current.delete(id)
+    setItems((current) => current.filter((entry) => entry.id !== id))
+    setRestored({ id, videoId: item.videoId, recording: item.recording })
+    return true
+  }, [items])
+  const clearRestored = useCallback(() => setRestored(null), [])
 
   const retry = useCallback((id) => patch(id, { status: 'waiting', progress: 0, error: '' }), [patch])
   const discard = useCallback((id) => {
@@ -120,14 +155,25 @@ export default function UploadQueueProvider({ children }) {
   const dismissToast = useCallback((id) => setToasts((current) => current.filter((item) => item.id !== id)), [])
 
   const value = useMemo(() => ({
-    items, lastSubmission, isFull: items.length >= MAX_QUEUED, enqueue, retry, discard,
+    items, lastSubmission, isFull: !queueHasRoom(items), hasRoomFor: (size) => queueHasRoom(items, size), enqueue, retry, discard, undo, release, restored, clearRestored,
     itemFor: (videoId) => items.find((item) => item.videoId === videoId) || null,
-  }), [items, lastSubmission, enqueue, retry, discard])
+  }), [items, lastSubmission, enqueue, retry, discard, undo, release, restored, clearRestored])
+  const inRouter = useInRouterContext()
 
   return (
     <UploadQueueContext.Provider value={value}>
       {children}
-      {userId && <UploadToaster items={items} toasts={toasts} onRetry={retry} onDiscard={discard} onDismiss={dismissToast} />}
+      {inRouter && <UndoNavigator restored={restored} />}
+      {userId && <UploadToaster items={items} toasts={toasts} onRetry={retry} onDiscard={discard} onDismiss={dismissToast} onUndo={undo} onRelease={release} />}
     </UploadQueueContext.Provider>
   )
+}
+
+/** B2: after Undo, back to that sign's page, where the take opens for review again. */
+function UndoNavigator({ restored }) {
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (restored) navigate(watchUrl(restored.videoId), { state: { undone: restored.id } })
+  }, [restored, navigate])
+  return null
 }

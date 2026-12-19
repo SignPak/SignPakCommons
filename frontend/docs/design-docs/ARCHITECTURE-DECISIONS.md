@@ -19,7 +19,8 @@ and `src/context/AuthProvider.jsx`.
 
 **Decision:** An unsubmitted recording and its edits remain in memory while the
 user moves between the player and editor. The upload queue is also in memory,
-with one active and one waiting upload.
+with one active upload and up to five waiting, capped at 300 MB in all (Phase 16: Submit & next
+must not wait on a slow connection, and the cap bounds the tab's memory).
 
 **Reason and trade-off:** Camera media and recordings are sensitive and can be
 large. Avoiding persistent browser storage reduces data retention but means a

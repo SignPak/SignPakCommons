@@ -110,8 +110,10 @@ describe('uploading a video file: what is stored', () => {
       assert.ok(doc.selfDeclaredAt instanceof Date, 'the self-recorded declaration is stored with its time')
       assert.ok(Math.abs(doc.duration - 2) < 0.2, `probed duration, got ${doc.duration}`)
     }
-    // The archive path names the video, not the uploaded file.
-    assert.ok(filesIn('commons').every((file) => !/clifton|sara/i.test(file)))
+    // The archive path names the video, not the uploaded file. Phase 16 (D1, owner's decision): the
+    // contributor's own folder is "Name (id6)", so their name may appear there, and only there.
+    assert.ok(filesIn('commons').every((file) => !/clifton|beach|clip\.webm/i.test(file)))
+    assert.ok(filesIn('commons').every((file) => !/sara/i.test(file.split(/[\\/]/).slice(2).join('/'))), 'no name below the contributor folder')
   })
 
   test('FR13.8: without a trim end the whole probed length is kept; trims are checked against the probed length, not the client\'s', async () => {

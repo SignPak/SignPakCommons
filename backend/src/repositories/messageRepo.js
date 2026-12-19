@@ -27,6 +27,6 @@ export const messageRepo = {
       verificationSendCount: { $not: { $gte: maxSends } },
     },
     { $set: { verificationSentAt: now }, $inc: { verificationSendCount: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).select(WITH_VERIFICATION),
 }

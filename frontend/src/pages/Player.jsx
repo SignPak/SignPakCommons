@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import BasePlayer from '../components/BasePlayer'
 import RecorderPanel from '../components/RecorderPanel'
-import { Alert, Button, ButtonLink, Eyebrow, PageState } from '../components/ui'
+import { Button, ButtonLink, Eyebrow, PageState } from '../components/ui'
 import { useCachedVideo } from '../hooks/useCachedVideo'
 import { useAuth } from '../context/AuthContext'
 import { useLibrary } from '../context/LibraryContext'
+import { useRecordings } from '../context/RecordingContext'
 import { useUploadQueue } from '../context/UploadQueueContext'
-import { categoryUrl, paths, watchEditUrl, watchUrl } from '../routes/appRoutes'
+import { UNDO_MS } from '../context/UploadQueueProvider'
+import { categoryUrl, paths, watchUrl } from '../routes/appRoutes'
 import { aspectOf, orientationOf } from '../utils/media'
 import { uploadStatusText } from '../utils/uploadStatus'
 import { prefetchVideo } from '../utils/videoCache'
@@ -16,7 +18,10 @@ import { safeRouteId } from '../utils/validators'
 export default function Player() {
   const [params] = useSearchParams()
   const videoId = safeRouteId(params.get('v'))
-  
+  const { turnCameraOff } = useRecordings()
+  // Phase 16 (B4): the camera stays on from sign to sign, and goes off when this page is left.
+  useEffect(() => () => turnCameraOff(), [turnCameraOff])
+
   return <PlayerScreen videoId={videoId} />
 }
 
@@ -34,18 +39,24 @@ function useCooldown(lastAt, cooldownMs) {
 }
 
 function PlayerScreen({ videoId }) {
-  const { 
-    publishedVideos, 
-    categories, 
-    videosIn, 
-    submissionCount, 
-    lastSubmissionAt, 
-    nextVideo, 
-    cooldownMs, 
-    refresh 
+  const {
+    publishedVideos,
+    categories,
+    videosIn,
+    submissionCount,
+    lastSubmissionAt,
+    nextVideo,
+    cooldownMs,
+    refresh,
+    nextSignAfter,
+    firstSignIn,
+    categoriesInOrder,
+    categoryFinished,
   } = useLibrary()
 
   const uploads = useUploadQueue()
+  const { restored, clearRestored } = uploads
+  const { recordings, removeRecording, restoreRecording, turnCameraOff } = useRecordings()
   const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -62,14 +73,16 @@ function PlayerScreen({ videoId }) {
   // The page layout follows the video's shape: tall phone videos get a narrow window and more room for the recorder.
   const [aspectMeasurement, setAspectMeasurement] = useState({ videoId, aspect: null })
   const measuredAspect = aspectMeasurement.videoId === videoId ? aspectMeasurement.aspect : null
-  const [submissionNotice, setSubmissionNotice] = useState(() => ({ videoId, active: Boolean(location.state?.justSubmitted) }))
-  const justSubmitted = submissionNotice.videoId === videoId && submissionNotice.active
+  // B3: after the last sign of a category, "Category done" shows in place (until the next navigation).
+  const [finished, setFinished] = useState(null)
+  const categoryDone = finished !== null && finished === location.key
 
+  // B2: a take taken back with Undo opens here for review again.
   useEffect(() => {
-    if (!justSubmitted) return undefined
-    const timer = setTimeout(() => setSubmissionNotice({ videoId, active: false }), 5000)
-    return () => clearTimeout(timer)
-  }, [justSubmitted, videoId])
+    if (!restored || restored.videoId !== videoId) return
+    restoreRecording(videoId, restored.recording)
+    clearRestored()
+  }, [restored, videoId, restoreRecording, clearRestored])
 
   const remaining = useCooldown(video ? lastSubmissionAt(video.id) : null, cooldownMs)
   // The countdown only ever counts down, so a fresh 0 -> refresh library data to reflect the new submission in badges/counts.
@@ -104,9 +117,49 @@ function PlayerScreen({ videoId }) {
   const category = categories.find((item) => item.id === video.categoryId)
   const number = videosIn(video.categoryId).findIndex((item) => item.id === video.id) + 1
   const count = submissionCount(video.id)
-  const next = nextVideo(video)
-  const goNext = () => navigate(next ? watchUrl(next.id) : categoryUrl(video.categoryId))
+  // Takes in the upload queue count as recorded when choosing what comes next (B3).
+  const pending = uploads.items.map((item) => item.videoId)
+  const next = nextSignAfter(video, pending) ?? nextVideo(video)
+  const goNext = () => navigate(next ? watchUrl(next.id) : categoryUrl(video.categoryId), next ? { state: { advanced: true } } : undefined)
   const seconds = Math.ceil(remaining / 1000)
+
+  // B1-B3: Submit & next hands the take to the queue (held for Undo), then opens the next sign:
+  // the next unrecorded one in the category, else simply the next; at the end, "Category done".
+  const submitTake = ({ selfRecorded } = {}) => {
+    const take = recordings[video.id]
+    if (!take) throw new Error('There is no take to submit. Record one first.')
+    const result = uploads.enqueue(video, take.source === 'upload' ? { ...take, selfRecorded } : take, { holdMs: UNDO_MS })
+    if (!result.ok) throw new Error(result.reason)
+    removeRecording(video.id)
+    const following = nextSignAfter(video, [...pending, video.id])
+    if (following) {
+      navigate(watchUrl(following.id), { state: { advanced: true } })
+      return
+    }
+    turnCameraOff()
+    setFinished(location.key)
+  }
+
+  if (categoryDone) {
+    const done = [...pending, video.id]
+    const others = categoriesInOrder(done).filter((item) => item.id !== video.categoryId)
+    const nextCategory = others.find((item) => !categoryFinished(item, done)) ?? others[0] ?? null
+    const firstSign = nextCategory ? firstSignIn(nextCategory.id, done) : null
+    return (
+      <PageState
+        eyebrow="Category done ✦"
+        title={`You've recorded every sign in ${category?.label ?? 'this category'}.`}
+        action={(
+          <div className="category-done-actions">
+            {firstSign && <Button onClick={() => navigate(watchUrl(firstSign.id), { state: { ready: true } })}>Next category: {nextCategory.label} →</Button>}
+            <ButtonLink variant="outline" to={paths.library}>Back to library</ButtonLink>
+          </div>
+        )}
+      >
+        Thank you. Your last take uploads in the background; you can undo it in the corner for a few seconds.
+      </PageState>
+    )
+  }
 
   return (
     <main className="page">
@@ -122,18 +175,13 @@ function PlayerScreen({ videoId }) {
           <div className="player-meta">
             <div>
               <Eyebrow>{category?.label}</Eyebrow>
-              <h1 className="display display-lg">{video.title}</h1>
+              <h1 className="display display-lg player-title">{video.title}</h1>
             </div>
-            <Button variant="outline" onClick={goNext}>
-              {next ? 'Next video →' : 'Back to videos'}
-            </Button>
+            {/* C9.1: skipping is the exception, so it is a small link-style button. */}
+            <button type="button" className="player-skip" onClick={goNext} aria-label={next ? 'Skip to the next sign' : 'Back to videos'}>
+              {next ? 'Skip →' : 'Back to videos'}
+            </button>
           </div>
-
-          {justSubmitted && (
-            <Alert tone="success">
-              Recording queued — it uploads in the background, so you can pick your next video now.
-            </Alert>
-          )}
         </div>
 
         <aside className="player-side">
@@ -185,14 +233,18 @@ function PlayerScreen({ videoId }) {
               </Button>
             </div>
           ) : (
-            <RecorderPanel 
+            <RecorderPanel
               key={video.id}
-              video={video} 
-              baseRef={baseRef} 
+              video={video}
+              baseRef={baseRef}
               aspect={aspect}
-              onSaveAndEdit={() => navigate(watchEditUrl(video.id))}
+              onSubmit={submitTake}
+              queueFull={!uploads.hasRoomFor(recordings[video.id]?.blob?.size ?? 0)}
               // Phase 14: the file route is for contributors; admins record in the browser.
               allowFileUpload={!isAdmin}
+              // Phase 16: opened from "Start recording" (B5), or the next sign after a submit (B3).
+              autoOpen={Boolean(location.state?.ready)}
+              advanced={Boolean(location.state?.advanced)}
             />
           )}
         </aside>

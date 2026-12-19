@@ -14,7 +14,7 @@ let admin, createVerifiedUser, mongoose
 let food, greetings, videoA, videoB, videoC
 const people = {}
 
-const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'source']
+const COLUMNS = ['submissionId', 'userId', 'videoId', 'videoTitle', 'categoryId', 'categoryLabel', 'driveFileId', 'archivePath', 'mimeType', 'size', 'duration', 'trimStart', 'trimEnd', 'mirrored', 'submittedAt', 'storageDriver', 'takeNumber', 'contributorFolder', 'source']
 const URDU_TITLE = 'سلام, "دوست"'
 
 /** Minimal RFC 4180 reader for the checks below. */
@@ -174,12 +174,26 @@ describe('B5: GET /admin/submissions/export', () => {
     assert.equal(food2.length, 2)
   })
 
-  test('B5: neither export holds a name or an email address', async () => {
+  // Phase 16 (D1/D4, owner's decision): contributor folders are "Name (id6)", so a name now appears
+  // in contributorFolder and archivePath. Nowhere else, and never an email address.
+  test('B5: neither export holds an email address, nor a name outside contributorFolder and archivePath', async () => {
     const csv = (await admin.get('/admin/submissions/export?format=csv', { raw: true })).body.toString('utf8')
     const json = (await admin.get('/admin/submissions/export?format=json', { raw: true })).body.toString('utf8')
-    for (const text of [csv, json]) {
-      assert.equal(text.includes('@'), false, 'no email')
-      for (const name of ['Ayesha', 'Bilal', 'Exporter', 'Sara', 'Omar']) assert.equal(text.includes(name), false, name)
+    for (const text of [csv, json]) assert.equal(text.includes('@'), false, 'no email')
+    // driveFileId too, here only: on the local driver these tests use, the key is the file's path.
+    const named = new Set(['contributorFolder', 'archivePath', 'driveFileId'])
+    const csvRows = parseCsv(csv.replace(/^\uFEFF/, ''))
+    const header = csvRows[0]
+    const rows = [
+      ...JSON.parse(json).map((row) => Object.entries(row)),
+      ...csvRows.slice(1).map((row) => row.map((value, index) => [header[index], value])),
+    ]
+    assert.ok(rows.length > 0)
+    for (const entries of rows) {
+      for (const [column, value] of entries) {
+        if (named.has(column)) continue
+        for (const name of ['Ayesha', 'Bilal', 'Exporter', 'Sara', 'Omar']) assert.equal(String(value).includes(name), false, `${name} in ${column}`)
+      }
     }
   })
 

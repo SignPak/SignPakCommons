@@ -27,7 +27,8 @@ backend separately, or set `VITE_API_ORIGIN` to another API origin.
 
 | Route | Access | Page |
 | --- | --- | --- |
-| `/` | Public | Landing page; about, contact, and policy are in-page sections. |
+| `/` | Public | Landing page: the hero, How it works, the live counts. The old `/#about`, `/#policy` and `/#contact` links open the pages below. |
+| `/about`, `/policy`, `/contact` | Public | About the project; the data and privacy guidelines; the contact form (Phase 16). |
 | `/demo` | Public | Walkthrough video. |
 | `/faq` | Public | Frequently asked questions. |
 | `/contact/verify?id=` | Public | Confirm a signed-out recording/data deletion request with the emailed six-digit code. |
@@ -36,8 +37,8 @@ backend separately, or set `VITE_API_ORIGIN` to another API origin.
 | `/consent` | Signed in | Accept the current contributor notice; required for older accounts without current consent. |
 | `/home` | Signed in with current consent | Category overview. |
 | `/library/:categoryId` | Signed in | Videos in a category. |
-| `/watch?v=:videoId` | Signed in | Watch a reference video and record a take. |
-| `/watch/edit?v=:videoId` | Signed in | Review, trim, and submit the current take. |
+| `/watch?v=:videoId` | Signed in | Watch a reference video, record a take (or choose a file), review and trim it in place, and Submit & next. |
+| `/watch/edit?v=:videoId` | Signed in | The full editor for the current take; a deep link since Phase 16 (the review happens on the watch page). |
 | `/profile` | Signed in | Contribution history, profile connections, password change, and log out of all devices. |
 | `/admin` | Admin | Admin dashboard. |
 | `/admin/users` | Admin | Account controls, including deleting a contributor's recordings, or the account and its recordings together. |

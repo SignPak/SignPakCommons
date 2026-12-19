@@ -39,7 +39,8 @@ describe('B3: conditional writes for unfinished sign-ups', () => {
     const [[filter, update, options]] = calls
     assert.deepEqual(filter, { _id: 'u1', emailVerified: false, role: 'user', authVersion: 2 })
     assert.deepEqual(update, { $set: fields, $inc: { authVersion: 1 } })
-    assert.equal(options.new, true)
+    assert.equal(options.returnDocument, 'after')
+    assert.equal(options.new, undefined, 'E2: not the option mongoose 9 deprecates')
     assert.match(calls[0].select, /\+emailVerificationCodeHash/)
     assert.match(calls[0].select, /\+emailVerificationSentAt/)
   })
@@ -51,7 +52,8 @@ describe('B3: conditional writes for unfinished sign-ups', () => {
     const [[filter, update, options]] = calls
     assert.deepEqual(filter, { _id: 'u1', emailVerified: false, role: 'user', authVersion: { $in: [0, null] } })
     assert.deepEqual(update, { $set: { emailVerified: true, consent, signupExpiresAt: null } })
-    assert.equal(options.new, true)
+    assert.equal(options.returnDocument, 'after')
+    assert.equal(options.new, undefined, 'E2: not the option mongoose 9 deprecates')
   })
 
   test('B3: removePendingSignup deletes only an unfinished user sign-up at the token\'s version', async () => {

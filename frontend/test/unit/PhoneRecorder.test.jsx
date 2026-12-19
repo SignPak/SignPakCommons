@@ -138,13 +138,16 @@ describe('RecorderPanel on a phone', () => {
     expect(panel().classList.contains('is-example-hidden')).toBe(false)
   })
 
-  it('FR13.4: the screen is kept awake while recording on a phone', async () => {
-    const request = vi.fn(async () => ({ released: false, release: vi.fn(async () => {}) }))
+  // Phase 16 (B4, the owner's change): the lock is held while the camera view is open, not only while recording.
+  it('FR13.4/B4: the screen is kept awake while the camera view is open, recording or not', async () => {
+    const release = vi.fn(async () => {})
+    const request = vi.fn(async () => ({ released: false, release }))
     Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
     const view = await openCamera()
-    expect(request).not.toHaveBeenCalled()
-    await act(async () => view.update({ status: 'recording' }))
     expect(request).toHaveBeenCalledWith('screen')
+    expect(release).not.toHaveBeenCalled()
+    await act(async () => view.update({ status: 'recording' }))
+    expect(release).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Stop recording' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }))
     expect(recorder.stop).toHaveBeenCalled()
@@ -171,5 +174,66 @@ describe('RecorderPanel on a phone', () => {
     expect(live().classList.contains('is-rear')).toBe(false)
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
     expect(recorder.start).toHaveBeenCalledTimes(1)
+  })
+
+  describe('Phase 16', () => {
+    const take = { url: 'blob:take', duration: 4, blob: new Blob(['t']), edit: { start: 0, end: 4, mirrored: false } }
+    const show = (overrides = {}, props = {}) => {
+      useRecorder.mockReturnValue({ ...recorder, ...overrides })
+      return render(<RecorderPanel video={{ id: 'video-1' }} baseRef={{ current: null }} allowFileUpload {...props} />)
+    }
+
+    it('B1: on a phone the take is reviewed inside the full-screen view, with Submit & next under the thumb', async () => {
+      vi.useFakeTimers()
+      const onSubmit = vi.fn()
+      show({ stream: { id: 'camera' }, recording: take, cameraViewOpen: true, setCameraViewOpen: vi.fn() }, { onSubmit })
+      expect(panel().classList.contains('is-camera-view')).toBe(true)
+      expect(panel().classList.contains('is-reviewing')).toBe(true)
+      const bar = document.querySelector('.phone-camera-bar')
+      expect(screen.getByLabelText('Your recording')).toBeTruthy()
+      expect(bar.contains(screen.getByRole('button', { name: /Submit & next/ }))).toBe(true)
+      expect(bar.contains(screen.getByRole('button', { name: 'Trim' }))).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /Submit & next/ }))
+      expect(onSubmit).toHaveBeenCalledOnce()
+
+      // Retake records again straight away: the countdown starts in the same view.
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retake' })) })
+      expect(recorder.discard).toHaveBeenCalledOnce()
+      expect(screen.getByText('Get ready')).toBeTruthy()
+    })
+
+    it('B3: the next sign opens with the full-screen view still open and Record ready', () => {
+      show({ stream: { id: 'camera' }, cameraViewOpen: true, setCameraViewOpen: vi.fn() })
+      expect(panel().classList.contains('is-camera-view')).toBe(true)
+      expect(screen.getByRole('button', { name: 'Record' })).toBe(document.activeElement)
+      expect(recorder.prepare).not.toHaveBeenCalled()
+    })
+
+    it('B5: opened from "Start recording", a phone opens the camera view by itself', async () => {
+      const setCameraViewOpen = vi.fn()
+      await act(async () => { show({ cameraViewOpen: false, setCameraViewOpen }, { autoOpen: true }) })
+      expect(recorder.prepare).toHaveBeenCalledWith({ phone: true })
+      expect(setCameraViewOpen).toHaveBeenCalledWith(true)
+    })
+
+    it('B5: opened from "Start recording", a desktop shows the recorder with Start recording focused', async () => {
+      media.set(PHONE_QUERY, false)
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      await act(async () => { show({}, { autoOpen: true }) })
+      expect(recorder.prepare).not.toHaveBeenCalled()
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+      expect(screen.getByRole('button', { name: /Start recording/ })).toBe(document.activeElement)
+      delete Element.prototype.scrollIntoView
+    })
+
+    it('C9.1: on a phone, under the example: Start recording and Upload a video file, without the old heading and paragraph', () => {
+      show()
+      expect(screen.getByRole('button', { name: /Start recording/ }).classList.contains('btn-dark')).toBe(true)
+      expect(screen.getByRole('button', { name: 'Upload a video file' })).toBeTruthy()
+      expect(screen.queryByText(/Record\s*yourself/)).toBeNull()
+      expect(screen.queryByText(/Watch the example/)).toBeNull()
+    })
   })
 })

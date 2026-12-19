@@ -5,14 +5,25 @@ import { Button } from './ui'
 /**
  * Upload status in the corner of every page. Uploads that are waiting or running cannot be closed:
  * they stay until they finish. A failed one offers Retry or Discard, and a finished one fades after a few seconds.
+ * Phase 16 (B2): a take just submitted shows "Submitted" with Undo for a few seconds before it
+ * uploads; closing that toast starts the upload at once.
  */
-export default function UploadToaster({ items, toasts, onRetry, onDiscard, onDismiss }) {
+export default function UploadToaster({ items, toasts, onRetry, onDiscard, onDismiss, onUndo, onRelease }) {
   if (!items.length && !toasts.length) return null
   return (
     <div className="toaster" role="region" aria-label="Recording uploads" aria-live="polite">
       {items.map((item) => (
-        <div key={item.id} className={`toast ${item.status === 'failed' ? 'is-error' : ''}`}>
-          {item.status === 'failed' ? (
+        <div key={item.id} className={`toast ${item.status === 'failed' ? 'is-error' : ''} ${item.status === 'held' ? 'is-held' : ''}`}>
+          {item.status === 'held' ? (
+            <>
+              <p className="toast-title">Submitted</p>
+              <p className="toast-body">“{item.title}” uploads in a moment. Once it is uploaded it can't be watched, edited or deleted.</p>
+              <div className="toast-actions">
+                <Button variant="outline" onClick={() => onUndo(item.id)}>Undo</Button>
+              </div>
+              <button type="button" className="toast-close" onClick={() => onRelease(item.id)} aria-label="Upload now">×</button>
+            </>
+          ) : item.status === 'failed' ? (
             <>
               <p className="toast-title">Upload failed</p>
               <p className="toast-body">“{item.title}”: {item.error}</p>

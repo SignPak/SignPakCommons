@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     q: 'Can I watch, edit or delete a recording after I submit it?',
-    a: 'No. Once a recording is submitted it is locked: you cannot play it back, edit it or remove it yourself. To request deletion of the stored recording and related contribution data, use the home page contact form and choose “Request recording/data deletion”. You can send a request at any time, before or after deleting your account. Recordings already used in a released model cannot be removed from that model.',
+    a: 'For a few seconds after you press Submit & next, the “Submitted” note in the corner has an Undo button that brings the take back for review. After that it uploads and is locked: you cannot play it back, edit it or remove it yourself. To request deletion of the stored recording and related contribution data, use the home page contact form and choose “Request recording/data deletion”. You can send a request at any time, before or after deleting your account. Recordings already used in a released model cannot be removed from that model.',
   },
   {
     q: 'What happens to my recordings if I delete my account?',
@@ -40,7 +40,7 @@ const faqs = [
   },
   {
     q: 'Can I trim my recording before submitting it?',
-    a: 'Yes. After recording, the editor lets you drag two handles to keep only the part you want, mirror the video if that matches how you sign, and preview the trimmed range before you submit.',
+    a: 'Yes. After you stop, your take plays on a loop where you recorded it. Press Trim and drag the two handles to keep only the part you want; the trim applies as soon as you let go. Mirror is next to the trim, if that matches how you sign.',
   },
   {
     q: 'Who is behind this project?',

@@ -1,57 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import ContactForm from '../components/ContactForm'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import Footer from '../components/Footer'
 import { Arrow, ButtonLink, Eyebrow } from '../components/ui'
+import { usePublicSession } from '../hooks/usePublicSession'
 import { api } from '../services/api'
 import { paths } from '../routes/appRoutes'
 
-// Guidelines & Policy items for PSL dataset collection
-const policyItems = [
-  {
-    id: 1,
-    title: "Recording retention and deletion requests",
-    body: "Deleting your account does not delete recordings or related contribution data. You can ask the team to review a recording/data deletion request through the contact form at any time, before or after deleting your account. Recordings already used in a released model cannot be removed from that released model."
-  },
-  {
-    id: 2,
-    title: "100% Open-Source & Non-Commercial",
-    body: "This is a student-led non-profit initiative. We will never sell, monetize, or share your recorded videos with third-party advertisers or private entities."
-  },
-  {
-    id: 3,
-    title: "Open-Source Disclaimer",
-    body: "We implement standard security measures to protect your data. However, as a university research project, we cannot assume full legal liability in the unlikely event of a server breach."
-  }
-]
+/*
+ * Phase 16 (C1): the landing page keeps the hero, a 3-step "How it works", the live counts and
+ * one call to action. About, Policy and Contact are pages of their own; the old #about,
+ * #policy and #contact links still work and open them.
+ */
+const LEGACY_ANCHORS = { '#about': paths.about, '#policy': paths.policy, '#contact': paths.contact }
 
-const contributorPerks = [
-  {
-    id: 1,
-    title: "Connect Profiles",
-    body: "Link your GitHub or LinkedIn profile to track your contributions and verify your impact."
-  },
-  {
-    id: 2,
-    title: "Project Accomplishments",
-    body: "Reach the upload milestone threshold to get publicly credited in our open-source repo and website hall of fame."
-  },
-  {
-    id: 3,
-    title: "Certificate of Appreciation",
-    body: "We will provide a certificate of contribution for your role in advancing PSL accessibility."
-  }
+const steps = [
+  { title: 'Watch', body: 'Pick a sign and watch the example clip.' },
+  { title: 'Record', body: 'Sign it yourself, hands and upper body in view.' },
+  { title: 'Submit & next', body: 'Your take uploads and the next sign opens.' },
 ]
 
 export default function Landing() {
-  const { user, sessionChecked, ensureSession } = useAuth()
+  const { hash } = useLocation()
+  const page = LEGACY_ANCHORS[hash]
+  if (page) return <Navigate to={page} replace />
+  return <LandingPage />
+}
 
-  // The landing page is public, so no route guard loads the session. Check it here, so a
-  // signed-in contributor who opens the site directly gets the signed-in contact form (C2).
-  useEffect(() => {
-    if (!sessionChecked) void ensureSession()
-  }, [sessionChecked, ensureSession])
+function LandingPage() {
+  const { user } = usePublicSession()
   const [stats, setStats] = useState(null)
   const [statsError, setStatsError] = useState(false)
 
@@ -71,29 +47,23 @@ export default function Landing() {
 
   return (
     <main>
-      {/* HERO SECTION */}
       <section className="hero feature">
         <div className="shell hero-inner">
           <div>
             <Eyebrow>Empowering Pakistan Sign Language Through AI ✦</Eyebrow>
+            {/* C4: "for a" never breaks, so no line is a lone "a" (a no-break space drew a wide gap in some fonts). */}
             <h1 className="display display-xl">
-              Contribute for a<br />
+              Contribute <span className="nowrap">for a</span><br />
               <em>purpose.</em>
             </h1>
             <p className="hero-copy">
               Help us build the first open-source model for PSL. Your video contributions make communication accessible for millions across Pakistan.
             </p>
             <div className="hero-actions">
-              <ButtonLink variant="outline" to={paths.demo}>
-                See how to contribute
-              </ButtonLink>
               <ButtonLink to={user ? paths.library : paths.signup}>
                 {user ? 'Open library' : 'Get started'} <Arrow />
               </ButtonLink>
             </div>
-            <p className="hero-proof">
-              Join us to make a difference.
-            </p>
           </div>
           <div className="hero-art">
             <div className="hero-photo" role="img" aria-label="NUST H-12 Islamabad." />
@@ -105,7 +75,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* MARQUEE BAND */}
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
           {[0, 1].map((copy) => (
@@ -123,113 +92,38 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* ABOUT SECTION */}
-      <section id="about" className="shell landing-section landing-about">
-        <div>
-          <Eyebrow>About us</Eyebrow>
-          <h2 className="display display-lg">
-            Building AI for<br />
-            <em>inclusion.</em>
-          </h2>
+      <section className="shell landing-how" aria-labelledby="how-title">
+        <div className="landing-how-head">
+          <Eyebrow>How it works</Eyebrow>
+          <h2 id="how-title" className="display display-md">Three steps, about a minute a sign.</h2>
+          <Link className="link-accent" to={paths.demo}>Watch a reference clip <Arrow /></Link>
         </div>
-        <div className="about-body">
-          <p>
-            Developed as a Final Year Project by Software Engineering students at the National University of Sciences & Technology (NUST), this initiative addresses a crucial gap in accessibility. While existing Pakistan Sign Language (PSL) models are mostly restricted to basic alphabets, our goal is to build a high-accuracy recognition model for complete everyday phrases and gestures.
-          </p>
-          <p>
-            By contributing short video clips of signs, you directly help train and fine-tune machine learning models, moving PSL technology beyond isolated letters toward real-world communication.
-          </p>
-          <dl className="stats" aria-live="polite">
-            <div>
-              <dt>registered contributors</dt>
-              <dd>{stats?.contributors ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>published videos</dt>
-              <dd>{stats?.publishedVideos ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>categories</dt>
-              <dd>{stats?.categories ?? '—'}</dd>
-            </div>
-          </dl>
-          {statsError && <p className="contact-copy" role="status">Community counts are temporarily unavailable.</p>}
-        </div>
-      </section>
-
-      {/* RECOGNITION & PERKS SECTION */}
-      <section id="perks" className="shell landing-section">
-        <div>
-          <Eyebrow>Recognition</Eyebrow>
-          <h2 className="display display-lg">
-            Get credited for<br />
-            <em>your impact.</em>
-          </h2>
-        </div>
-        <div className="policy-grid">
-          {contributorPerks.map((perk) => (
-            <article key={perk.id} className="policy-card">
-              <h3 className="display display-sm">{perk.title}</h3>
-              <p>{perk.body}</p>
-            </article>
+        <ol className="landing-steps">
+          {steps.map((step) => (
+            <li key={step.title}>
+              <b>{step.title}</b>
+              <span>{step.body}</span>
+            </li>
           ))}
-        </div>
-      </section>
-
-      {/* POLICY SECTION */}
-      <section id="policy" className="landing-band">
-        <div className="shell landing-section">
-          <Eyebrow>Policy & Terms</Eyebrow>
-          <h2 className="display display-lg">
-            Data & privacy <em>guidelines.</em>
-          </h2>
-          <div className="policy-grid">
-            {policyItems.map((item) => (
-              <article key={item.id} className="policy-card">
-                <h3 className="display display-sm">{item.title}</h3>
-                <p>{item.body}</p>
-              </article>
-            ))}
+        </ol>
+        <dl className="stats" aria-live="polite">
+          <div>
+            <dt>registered contributors</dt>
+            <dd>{stats?.contributors ?? '—'}</dd>
           </div>
-        </div>
+          <div>
+            <dt>published videos</dt>
+            <dd>{stats?.publishedVideos ?? '—'}</dd>
+          </div>
+          <div>
+            <dt>categories</dt>
+            <dd>{stats?.categories ?? '—'}</dd>
+          </div>
+        </dl>
+        {statsError && <p className="contact-copy" role="status">Community counts are temporarily unavailable.</p>}
       </section>
 
-      {/* CTA BAND */}
-      <section className="cta-band feature">
-        <div className="cta-band-copy">
-          <Eyebrow light>Spend 2 minutes. Break a barrier.</Eyebrow>
-          <h2 className="display display-lg">
-            Ready to contribute<br />
-            <em>your signs?</em>
-          </h2>
-          <ButtonLink variant="light" to={user ? paths.library : paths.signup}>
-            {user ? 'Open library' : 'Create your account'} <Arrow />
-          </ButtonLink>
-        </div>
-        <div className="cta-band-art" role="img" aria-label="MCS, NUST Library." />
-      </section>
-      
-      {/* CONTACT SECTION */}
-      <section id="contact" className="shell landing-section contact">
-        <div>
-          <Eyebrow>Contact us</Eyebrow>
-          <h2 className="display display-lg">
-            Let us<br />
-            <em>talk.</em>
-          </h2>
-          <p className="contact-copy">
-            Have questions about video contributions, recording specifications, or partnership opportunities? Reach out to our team. For recording/data deletion, choose the dedicated topic; you can send that request without signing in.
-          </p>
-          <p className="contact-copy">
-            Looking for a quick answer? Visit our <Link className="link-accent" to={paths.faq}>FAQ page</Link>.
-          </p>
-        </div>
-        <ContactForm key={user?.id || 'guest'} />
-      </section>
-
-      {/* FOOTER */}
       <Footer />
     </main>
   )
 }
-

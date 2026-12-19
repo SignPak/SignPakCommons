@@ -31,6 +31,12 @@ export const removeSubmissionsQuerySchema = z.object({
   requestMessageId: objectId('message ID').optional(),
 })
 
+// Phase 16 (E3): DELETE /admin/submissions/:id?confirm=<the same id>. The id is typed twice, so a
+// mistaken or replayed call with only the path can never delete a submission.
+export const removeSubmissionQuerySchema = z.object({
+  confirm: objectId('confirmation'),
+})
+
 // C3: DELETE /admin/users/:id?withRecordings=true also deletes the recordings.
 export const removeUserQuerySchema = z.object({
   withRecordings: queryBoolean.optional().default(false),
@@ -77,6 +83,8 @@ export const adminSubmissionsQuerySchema = z.object({
 export const exportSubmissionsQuerySchema = z.object({
   ...submissionFilters,
   format: z.enum(['csv', 'json'], { error: 'Choose csv or json.' }),
+  // Phase 16 (D4): "by-sign" lists sign → contributor → take → Drive link, for the ML team.
+  view: z.enum(['submissions', 'by-sign'], { error: 'Choose submissions or by-sign.' }).optional().default('submissions'),
 }).superRefine(fromBeforeTo)
 
 // B7: GET /admin/users pages only when `limit` is given; without it, the full array as before.

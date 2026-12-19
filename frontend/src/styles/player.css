@@ -7,6 +7,7 @@
   .player-grid[data-orientation='portrait'], .editor-grid[data-orientation='portrait'] { @apply lg:grid-cols-[minmax(0,27rem)_minmax(0,34rem)] lg:justify-center; }
   .player-grid[data-orientation='square'] { @apply lg:grid-cols-[1.1fr_.8fr]; }
   .player-meta { @apply flex flex-col justify-between gap-5 py-7 sm:flex-row sm:items-end; }
+  .player-meta > div { min-width: 0; } /* a long title wraps, so Skip / Back to videos keeps its place on screen */
   .player-side { @apply self-start rounded-3xl border border-line bg-surface p-6 shadow-soft sm:p-8; }
 
   /*
@@ -34,9 +35,17 @@
   .recorder-status.is-live { @apply bg-danger-soft text-danger; }
   .recorder-status.is-live span { @apply animate-pulse text-danger; }
   .recorder .display, .cooldown .display { @apply mt-5; }
-  .recorder-copy { @apply mt-4 text-base leading-relaxed text-muted; }
-  /* The camera window copies the reference video's shape, so you frame yourself the way it does. */
-  .recorder-stage { @apply relative mx-auto my-6 grid place-items-center overflow-hidden rounded-2xl border border-dashed border-line-strong bg-panel text-sm text-muted; --recorder-max-h: min(70svh, 34rem); aspect-ratio: var(--video-ar, 1.7778); width: min(100%, calc(var(--recorder-max-h) * var(--video-ar, 1.7778))); max-height: var(--recorder-max-h); }
+  .recorder-copy { @apply mt-3 text-base leading-relaxed text-muted; }
+  /*
+   * The camera window copies the reference video's shape, so you frame yourself the way it does.
+   * Phase 16 (C9): low enough that Start, Stop and Submit & next stay on a 1366×768 screen.
+   */
+  .recorder-stage { @apply relative mx-auto my-4 grid place-items-center overflow-hidden rounded-2xl border border-dashed border-line-strong bg-panel text-sm text-muted; --recorder-max-h: min(48svh, 30rem); aspect-ratio: var(--video-ar, 1.7778); width: min(100%, calc(var(--recorder-max-h) * var(--video-ar, 1.7778))); max-height: var(--recorder-max-h); }
+  .recorder-stage.is-collapsed { display: none; }
+  .recorder.is-reviewing .recorder-stage { @apply border-solid bg-black; }
+  /* Phase 16 (B1): the take loops where it was recorded. */
+  .recorder-review { @apply absolute inset-0 h-full w-full bg-black object-contain; }
+  .recorder-review.is-mirrored { @apply -scale-x-100; }
   .recorder-video { @apply absolute inset-0 h-full w-full -scale-x-100 bg-black object-cover; }
   .recorder-video[controls] { @apply scale-x-100 object-contain; }
   .recorder-video.is-hidden { @apply hidden; }
@@ -49,10 +58,29 @@
   .recorder-delete:hover { background-color: color-mix(in srgb, var(--danger) 14%, var(--danger-soft)); }
   .recorder-save { @apply mt-2; }
   /* Phase 14: choosing a video file instead of recording. */
-  .recorder-upload { @apply mt-6; }
+  .recorder-upload { @apply mt-3; }
+  .recorder-upload.is-hidden { @apply mt-0; }
   .recorder-or { @apply mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-muted; }
   .recorder-or::before, .recorder-or::after { @apply h-px flex-1 bg-line content-['']; }
-  .recorder-upload-hint { @apply mt-3 text-sm leading-relaxed text-muted; }
+  .recorder-upload-hint { @apply mt-2 text-sm leading-relaxed text-muted; }
+
+  /* Phase 16 (B1, B2, B6, C9): the review of a take, under it on a desktop. */
+  .take-review { @apply grid gap-3; }
+  .take-actions { @apply grid grid-cols-2 gap-2; }
+  .take-actions .take-submit { @apply col-span-2 w-full justify-between; }
+  .take-actions .take-secondary { @apply w-full; }
+  .take-reason, .take-note { @apply m-0 text-sm leading-relaxed text-muted; }
+  .take-declaration { @apply flex cursor-pointer items-start gap-3 rounded-2xl border border-line px-4 py-3 text-sm font-semibold text-heading; min-height: 2.75rem; }
+  .take-declaration input { @apply mt-0.5 h-5 w-5 shrink-0; accent-color: var(--brand); }
+  .take-trim { @apply grid gap-1 rounded-2xl border border-line bg-surface px-4 pb-3 pt-1; }
+  .take-trim .trim { @apply h-24; }
+  .take-trim-foot { @apply flex items-center justify-between gap-3; }
+  .take-mirror { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-muted; }
+  .take-mirror input { @apply h-4 w-4; accent-color: var(--brand); }
+  .trim.is-compact { @apply h-12; }
+  .submit-note { @apply flex items-start justify-between gap-3 rounded-2xl bg-panel px-4 py-3 text-sm leading-relaxed text-heading; }
+  .submit-note p { @apply m-0; }
+  .submit-note-close { @apply min-h-11 shrink-0 rounded-full px-3 font-ui text-sm font-bold text-accent-ink underline underline-offset-4; }
   .recorder-upload .alert { @apply mt-3; }
 
   /*
@@ -62,6 +90,11 @@
    */
   html.camera-view-open, html.camera-view-open body { overflow: hidden; }
   .recorder-video.is-rear { @apply scale-x-100; }
+  /* Phase 16 (A1): ?camdebug=1 only. */
+  .camera-debug { position: absolute; z-index: 64; left: 0.5rem; top: 0.5rem; max-width: min(92%, 26rem); max-height: 70%; overflow: auto; border-radius: 0.75rem; background: rgb(0 0 0 / 0.78); padding: 0.5rem 0.75rem; color: #fff; text-align: left; font-size: 0.75rem; line-height: 1.35; }
+  .camera-debug pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; }
+  .camera-debug-copy { @apply mt-2 mr-2 inline-flex min-h-11 items-center rounded-full bg-white px-4 font-semibold text-black; }
+  .recorder.is-camera-view .camera-debug { position: fixed; top: calc(3.5rem + env(safe-area-inset-top, 0px)); }
   .recorder-upright { @apply mb-3 rounded-2xl px-4 py-3 text-center font-ui text-sm font-bold; background-color: var(--danger-soft); color: var(--danger); }
   .recorder.is-camera-view .recorder-stage { position: fixed; inset: 0; z-index: 60; margin: 0; width: 100%; height: 100dvh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #000; }
   .recorder.is-camera-view .recorder-video:not([controls]) { @apply object-contain; }
@@ -77,11 +110,52 @@
   .phone-record.is-stop span { @apply h-7 w-7 rounded-md; }
   .phone-record:disabled { @apply cursor-not-allowed opacity-40; }
   .phone-camera-reason { @apply max-w-xs text-center text-sm font-semibold text-white; }
+  /* Phase 16: the review inside the full-screen view: the take above, the actions under the thumb. */
+  .phone-camera-bar.is-review { justify-items: stretch; padding-top: 1.5rem; }
+  .phone-camera-bar .take-review { @apply mx-auto w-full max-w-md; }
+  .phone-camera-bar .btn-outline { color: #fff; border-color: rgb(255 255 255 / 0.6); background: rgb(0 0 0 / 0.45); }
+  .phone-camera-bar .take-submit { @apply min-h-14 text-base; background: var(--color-turquoise); color: var(--color-deep, #04222b); }
+  .phone-camera-bar .take-note, .phone-camera-bar .take-reason { color: rgb(255 255 255 / 0.85); }
+  .phone-camera-bar .take-declaration { color: #fff; border-color: rgb(255 255 255 / 0.5); background: rgb(0 0 0 / 0.45); }
+  .phone-camera-bar .submit-note { background: rgb(18 40 28 / 0.92); border: 1px solid rgb(255 255 255 / 0.22); color: #fff; }
+  .phone-camera-bar .submit-note-close { color: var(--color-turquoise); }
+  .phone-camera-bar .alert { @apply w-full; }
+  /* C9.4: on a phone the trim is a sheet over the bottom of the take, which stays visible above it and shows each moment as a handle moves. */
+  .take-trim.is-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 66; border-radius: 1.25rem 1.25rem 0 0; border: 0; padding: 0.75rem calc(1rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px)); background: var(--surface); color: var(--heading); }
+  .take-trim.is-sheet .take-mirror { color: var(--muted); }
+  .take-trim.is-sheet .btn-outline { color: var(--heading); border-color: var(--line-strong); background: transparent; }
   .player-grid:has(.recorder.is-camera-view) .base-player { position: fixed; z-index: 63; top: calc(0.75rem + env(safe-area-inset-top, 0px)); right: calc(0.75rem + env(safe-area-inset-right, 0px)); width: min(34vw, 10rem); border-radius: 1rem; }
   .player-grid:has(.recorder.is-camera-view) .base-player .video-frame { --video-max-h: 32svh; }
   .player-grid:has(.recorder.is-camera-view) .base-player-controls { display: none; }
   .player-grid:has(.recorder.is-camera-view) .base-player-big { @apply h-11 w-11 text-base; }
   .player-grid:has(.recorder.is-example-hidden) .base-player { visibility: hidden; }
+  /* While the trim sheet is open the example steps aside, so the take shows whole. */
+  .player-grid:has(.take-trim.is-sheet) .base-player { visibility: hidden; }
+  .recorder:has(.take-trim.is-sheet) .submit-note { display: none; } /* the sheet has the bottom of the screen to itself */
+
+  /* Phase 16 (C9.1): a compact title, a small Skip, and on a phone the recorder right under the example. */
+  .player-title { @apply mt-1; }
+  .player-skip { @apply inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-start whitespace-nowrap rounded-full px-3 font-ui text-sm font-bold text-muted underline-offset-4 hover:text-accent-ink hover:underline sm:self-end; }
+  @media (max-width: 767px) {
+    .player-top { @apply py-0; } /* C6: its Back link is 44 px tall itself (layout.css). */
+    .recorder-status { @apply text-sm; } /* C6: 14 px on a phone */
+    .player-grid { @apply gap-3; }
+    .player-grid .base-player .video-frame { --video-max-h: 42svh; }
+    .player-meta { @apply flex-row items-center gap-3 py-3; }
+    .player-title { font-size: 1.5rem; line-height: 1.2; }
+    /* C9.1: a compact title, so a long category or sign name never pushes Start recording and
+       Upload off the screen: the category on one line, the sign on at most two (the full text
+       stays in the page for screen readers). */
+    .player-meta .eyebrow { @apply mb-1 block overflow-hidden text-ellipsis whitespace-nowrap; }
+    .player-meta .eyebrow::before { display: none; }
+    .player-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .player-side { @apply border-0 bg-transparent p-0 shadow-none; }
+    .player-side .recorder:not(.is-camera-view) > .recorder-status { @apply hidden; }
+  }
+  /* Short phone screens (an iPhone 13's 390×664 browser window): a smaller example, so Start recording and Upload stay in view. */
+  @media (max-width: 767px) and (max-height: 700px) {
+    .player-grid .base-player .video-frame { --video-max-h: 34svh; }
+  }
   .cooldown .btn-block { @apply mt-6; }
   .cooldown-copy, .cooldown .recorder-copy { @apply mt-4 max-w-xs text-base leading-relaxed text-muted; }
   .cooldown-ring { @apply relative mx-auto my-7 grid h-32 w-32 place-items-center; }
@@ -153,6 +227,22 @@
   .base-player-loading { @apply absolute inset-0 grid place-content-center px-6 text-center font-ui text-base font-semibold text-white; }
   .toaster { @apply fixed bottom-4 right-4 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-3; }
   .toaster { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); }
+  /*
+   * Phase 16 (C7): the upload corner never covers Record or Submit & next, which sit in the right
+   * column on a wide screen and under the example on a narrow one. Wide: bottom left, under the
+   * example. Narrow: at the top, under the header. In the full-screen camera view: at the top,
+   * clear of the status and the example, above the camera.
+   */
+  @media (min-width: 1024px) {
+    .toaster { left: calc(1rem + env(safe-area-inset-left, 0px)); right: auto; }
+  }
+  @media (max-width: 1023px) {
+    .toaster { top: calc(4.75rem + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(0.75rem + env(safe-area-inset-right, 0px)); width: min(24rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); }
+  }
+  html.camera-view-open .toaster { z-index: 65; top: calc(3.5rem + env(safe-area-inset-top, 0px)); bottom: auto; left: calc(0.75rem + env(safe-area-inset-left, 0px)); right: auto; width: min(58vw, 18rem); }
+  html.camera-view-open .toast { @apply gap-1 p-3; }
+  html.camera-view-open .toast:not(.is-held):not(.is-error) .toast-body { display: none; }
+  .toast.is-held { @apply border-accent-ink; }
   .toast { @apply relative grid gap-1.5 rounded-2xl border border-line bg-surface p-4 shadow-lift; }
   .toast.is-error { @apply border-danger; }
   .toast.is-success { @apply border-success; }

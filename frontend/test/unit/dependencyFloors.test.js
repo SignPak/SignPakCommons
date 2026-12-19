@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 const require = createRequire(import.meta.url)
 
 const FLOORS = [
-  { name: 'vite', fixed: '8.3.3', advisories: 'GHSA-587h-7wmj-h5pm and 5 more' },
+  { name: 'vite', fixed: '8.3.7', advisories: 'GHSA-587h-7wmj-h5pm and 5 more; Phase 16: GHSA-p4f5-76q4-ffq7 (critical, up to 8.3.6)' },
   { name: 'source-map-js', fixed: '1.2.2', advisories: 'GHSA-68fv-2mgg-jv7q' },
 ]
 
