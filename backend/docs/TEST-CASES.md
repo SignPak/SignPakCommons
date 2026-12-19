@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 16** (backend 1.0.21, frontend 1.0.24):
+Counts as of **Phase 16.1** (backend 1.0.22, frontend 1.0.25):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 44 | 266 |
-| Integration (backend) | `backend/tests/integration/` | 27 | 196 |
+| Unit (backend) | `backend/tests/unit/` | 46 | 273 |
+| Integration (backend) | `backend/tests/integration/` | 28 | 202 |
 | Security (backend) | `backend/tests/security/` | 9 | 88 |
-| Unit (frontend) | `frontend/test/unit/` | 30 | 202 |
+| Unit (frontend) | `frontend/test/unit/` | 30 | 204 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 128 |
 | End-to-end | `e2e/tests/` | 25 | 143 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit, the desktop three-signs test and the slow-uploads test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
-| **Total** | | **145** | **1023** |
+| **Total** | | **148** | **1038** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
