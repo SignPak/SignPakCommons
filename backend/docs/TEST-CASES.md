@@ -318,6 +318,8 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-269 | `migrateDriveLayoutCli.test.js` | M3: --help prints the usage and exits 0 without a database or any environment | FR13.8 | — (Phase 16.1) | unit |
 | U-270 | `archiveNames.test.js` | T1: the day is Pakistan's (Asia/Karachi, UTC+5) by default, or the given ARCHIVE_TIMEZONE | FR13.8 | — (Phase 16.1) | unit |
 | U-271 | `env-guards.test.js` | T2: ARCHIVE_TIMEZONE defaults to Asia/Karachi, takes any IANA zone or UTC, and refuses anything else | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-272 | `adminBootLog.test.js` | L1: creating the env admin logs its email hash, and no line holds an @ | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-273 | `adminBootLog.test.js` | L1: promoting an existing account to admin logs no email address either | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
