@@ -313,6 +313,9 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-264 | `googleDriveDriver.test.js` | D3: move() does nothing for a file already in place with its name | FR13.8 | — (Phase 16) | unit |
 | U-265 | `googleDriveDriver.test.js` | D2: renameFolder() is one files.update with the new name | FR13.8 | — (Phase 16) | unit |
 | U-266 | `googleDriveDriver.test.js` | D3: removeFolderIfEmpty() deletes a folder of empty folders, and keeps one that holds a file | FR13.8 | — (Phase 16) | unit |
+| U-267 | `deployConfig.test.js` | Phase 16.1: the image carries exactly one script, the Drive layout migration, and the image check runs it | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-268 | `migrateDriveLayoutCli.test.js` | M2: the options: a dry run by default, --apply, --limit <n>, --csv <file> and --help | FR13.8 | — (Phase 16.1) | unit |
+| U-269 | `migrateDriveLayoutCli.test.js` | M3: --help prints the usage and exits 0 without a database or any environment | FR13.8 | — (Phase 16.1) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -521,6 +524,7 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-198 | `api-deleted-contributor-folder.test.js` | X2: an admin deleting the account (recordings kept) renames the folder too | FR13.13 | — (Phase 16.1) | integration |
 | I-199 | `api-deleted-contributor-folder.test.js` | X3: an admin deleting the account with its recordings removes the emptied folder | FR13.13 | — (Phase 16.1) | integration |
 | I-200 | `api-deleted-contributor-folder.test.js` | X4: a rename that fails still deletes the account, logs the folder id (no name) and adds an activity entry | FR13.13 | — (Phase 16.1) | integration |
+| I-201 | `api-drive-layout.test.js` | M1: --limit 1 moves only the first file; the rest is reported "would move", and a later run moves it | FR13.8 | — (Phase 16.1) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 

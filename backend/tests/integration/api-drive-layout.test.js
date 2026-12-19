@@ -235,6 +235,31 @@ describe('D3: migrating the old layout (scripts/migrateDriveLayout.js)', () => {
     assert.match(plan[1].newPath, /good_morning__take-03__2026-12-10\.webm$/)
   })
 
+  test('M1: --limit 1 moves only the first file; the rest is reported "would move", and a later run moves it', async () => {
+    const { migrateDriveLayout } = await import('../../scripts/migrateDriveLayout.js')
+    const { storageService } = await import('../../src/services/storage/index.js')
+    const models = mongoose.models
+    await oldTake(hello, 0, new Date('2026-11-01T10:00:00Z'))
+    await oldTake(hello, 1, new Date('2026-11-03T10:00:00Z'))
+
+    const first = sink()
+    const counts = await migrateDriveLayout({ models, storage: storageService, apply: true, limit: 1, out: first.stream, log: { error() {} } })
+    assert.equal(counts.moved, 1)
+    assert.equal(counts.left, 1)
+    assert.equal(archive.calls.move, 1, 'one file moved')
+    const rows = first.text().trim().split('\r\n').slice(1)
+    assert.match(rows[0], /,move,/)
+    assert.match(rows[1], /,would move,.*left for a later run \(--limit\)/)
+    const after = await models.Submission.find().sort({ createdAt: 1 }).lean()
+    assert.deepEqual(after.map((item) => item.takeNumber), [1, undefined], 'only the first is updated')
+
+    const rest = await migrateDriveLayout({ models, storage: storageService, apply: true, out: sink().stream, log: { error() {} } })
+    assert.equal(rest.moved, 1)
+    assert.equal(rest.unchanged, 1)
+    assert.equal('left' in rest, false)
+    assert.deepEqual((await models.Submission.find().sort({ createdAt: 1 }).lean()).map((item) => item.takeNumber), [1, 2])
+  })
+
   test('D3: a move that fails is reported and left as it was, and a folder that still holds a file is kept', async () => {
     const { migrateDriveLayout } = await import('../../scripts/migrateDriveLayout.js')
     const { storageService } = await import('../../src/services/storage/index.js')
