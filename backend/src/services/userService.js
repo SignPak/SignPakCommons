@@ -6,6 +6,9 @@ import { userRepo } from '../repositories/userRepo.js'
 import { conflict, forbidden, notFound, unauthorized } from '../utils/AppError.js'
 import { hashEmail } from '../utils/emailHash.js'
 import { attemptCleanup } from '../utils/cleanup.js'
+import { ARCHIVE_ROOT, deletedContributorFolderName } from '../utils/archiveNames.js'
+import { logger } from '../utils/logger.js'
+import { storageService } from './storage/index.js'
 import { auditService } from './auditService.js'
 import { submissionService } from './submissionService.js'
 
@@ -17,10 +20,51 @@ import { submissionService } from './submissionService.js'
  * so a failed removal never leaves a "deleted" record for a live account. If the record (or the
  * cooldown clean-up) fails after that, it is logged and not thrown: the account is already gone.
  */
-async function deleteAccount(user, by) {
+async function deleteAccount(user, by, { withRecordings = false, actor = null } = {}) {
   await userRepo.remove(user._id)
+  await retireArchiveFolder(user, { withRecordings, actor })
   await attemptCleanup('record the deleted account', () => deletedAccountRepo.create({ userId: user._id, emailHash: hashEmail(user.email), by }), { userId: String(user._id) })
   await attemptCleanup('clear the cooldowns of a deleted account', () => submissionRepo.clearCooldownsForUser(user._id), { userId: String(user._id) })
+}
+
+/**
+ * Phase 16.1: the recordings stay (C3), but the person's name must not. The contributor's Drive
+ * folder "<First Surname> (<id6>)" becomes "Deleted contributor (<id6>)", and the stored archive
+ * paths of their submissions follow it (the export reads them); after an admin deleted
+ * the recordings too, the folder is removed instead if nothing is left in it.
+ *
+ * Run once the account is gone (the user document is still in hand), so a live account's folder
+ * is never renamed by a deletion that then fails. A failure never undoes the deletion: it is
+ * logged with the folder id (no name) and written to the activity log for an admin to fix by hand.
+ */
+async function retireArchiveFolder(user, { withRecordings, actor }) {
+  const folder = user.archiveFolder
+  if (!folder?.id) return
+  const userId = String(user._id)
+  if (withRecordings && folder.name) {
+    try {
+      if (await storageService.removeFolderIfEmpty(storageService.archiveDriverName(), `${ARCHIVE_ROOT}/${folder.name}`)) {
+        logger.info({ userId, folderId: folder.id }, "Removed a deleted contributor's empty archive folder")
+        return
+      }
+    } catch (error) {
+      logger.error({ err: error, userId, folderId: folder.id }, "Could not remove a deleted contributor's archive folder")
+    }
+  }
+  const renameTo = deletedContributorFolderName(user)
+  try {
+    if (!await storageService.renameArchiveFolder(folder.id, renameTo)) return
+    logger.info({ userId, folderId: folder.id }, "Renamed a deleted contributor's archive folder")
+  } catch (error) {
+    logger.error({ err: error, userId, folderId: folder.id }, "Could not rename a deleted contributor's archive folder")
+    await auditService.record({ actor, action: 'archive.rename_failed', targetType: 'user', targetId: userId, meta: { folderId: folder.id, renameTo } })
+    return
+  }
+  // The stored archive paths (and so the export's archivePath and contributorFolder) follow the
+  // folder, so the name is gone from the database too.
+  if (folder.name) {
+    await attemptCleanup('update the archive paths of a deleted contributor', () => submissionRepo.renameArchivePaths(user._id, `${ARCHIVE_ROOT}/${folder.name}/`, `${ARCHIVE_ROOT}/${renameTo}/`), { userId })
+  }
 }
 
 export const userService = {
@@ -93,7 +137,7 @@ export const userService = {
       }
       log = result.log
     }
-    await deleteAccount(user, 'admin')
+    await deleteAccount(user, 'admin', { withRecordings, actor })
     // The account is gone; a failure to update the log must not turn that into an error.
     if (log) await attemptCleanup('mark the deletion log as account deleted', () => deletionLogRepo.markAccountDeleted(log._id), { logId: String(log._id) })
     await auditService.record({ actor, action: 'user.delete', targetType: 'user', targetId: user.id, meta: { withRecordings: Boolean(withRecordings) } })

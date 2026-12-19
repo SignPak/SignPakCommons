@@ -13,6 +13,7 @@ import Landing from '../../src/pages/Landing'
 import Policy from '../../src/pages/Policy'
 import { PHONE_QUERY } from '../../src/utils/camera'
 import { fakeMatchMedia } from '../support/media'
+import { CONSENT_VERSION } from '../../src/utils/consent'
 
 /** Phase 16, Part C: the shorter landing page and the About, Policy and Contact pages. */
 
@@ -136,6 +137,25 @@ describe('Phase 16 (C1, C5): About, Policy and Contact', () => {
     const details = screen.getByText('What happens next?').closest('details')
     expect(details.open).toBe(false)
     expect(details.contains(screen.getByTestId('deletion-explainer'))).toBe(true)
+  })
+
+  it('Phase 16.1: About says you can link your GitHub or LinkedIn on your profile; the removed sections stay removed', () => {
+    renderAt('/about')
+    const main = screen.getByRole('main')
+    expect(main.textContent).toMatch(/You can link your GitHub or LinkedIn on your profile\./)
+    expect(main.textContent).not.toMatch(REMOVED)
+  })
+
+  it('Phase 16.1: the policy and the FAQ say where recordings are kept and what deleting the account does to the folder name; the consent notice is unchanged', () => {
+    const sentence = "Recordings are kept in the project's Google Drive, in a folder named with your name, which only the project team can open. If you delete your account, that folder's name is replaced with 'Deleted contributor'."
+    renderAt('/policy')
+    expect(screen.getByRole('main').textContent).toContain(sentence)
+    cleanup()
+    renderAt('/faq')
+    const answer = screen.getByText(/What happens to my recordings if I delete my account\?/).closest('details, li, article, div')
+    expect(answer.textContent).toContain(sentence)
+    // A wording note on /policy and the FAQ, not a change to the consent notice (no version bump).
+    expect(CONSENT_VERSION).toBe('2026-10-15')
   })
 
   it('C5: on a desktop the deletion explanation is shown as it is', () => {

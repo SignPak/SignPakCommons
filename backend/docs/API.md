@@ -199,6 +199,8 @@ address (`auditService.sanitizeMeta`). The actions:
 | `message.status` | A contact message is marked done, rejected or open. |
 | `admin.promote`, `admin.demote` | The startup sync changed an account's role (actor: system). |
 | `submissions.export` | An admin downloaded the export (`meta.format` and the filters). |
+| `submission.delete` | Phase 16 (E3): an admin deleted one submission and its stored file (`meta.driveFileId`, `meta.archivePath`). |
+| `archive.rename_failed` | Phase 16.1: a deleted account's Drive folder could not be renamed to `Deleted contributor (<id6>)` (`meta.folderId`, `meta.renameTo`); rename it by hand in Drive. Actor: the admin who deleted the account, or the system when contributors delete their own. |
 
 `GET /admin/audit` returns each entry as `{ id, actor: { id, name }, action, targetType,
 targetId, meta, at }`. The name is looked up when the log is read: "System" for the startup

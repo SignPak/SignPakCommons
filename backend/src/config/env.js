@@ -98,6 +98,10 @@ const schema = z.object({
 
   STORAGE_DRIVER: z.enum(['local', 'gdrive']).default('local'),
   ARCHIVE_STORAGE_DRIVER: z.enum(['local', 'gdrive']).default('local'),
+  // Phase 16.1: the calendar day in take file names (…__take-01__2026-12-19.webm) is this zone's.
+  ARCHIVE_TIMEZONE: z.string().trim()
+    .refine((zone) => zone === 'UTC' || Intl.supportedValuesOf('timeZone').includes(zone), 'ARCHIVE_TIMEZONE must be an IANA time zone, for example Asia/Karachi.')
+    .default('Asia/Karachi'),
   UPLOAD_DIR: z.string().default('uploads'),
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),

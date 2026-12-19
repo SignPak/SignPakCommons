@@ -23,6 +23,10 @@ export default function About() {
           <p>
             By contributing short video clips of signs, you directly help train and fine-tune machine learning models, moving PSL technology beyond isolated letters toward real-world communication.
           </p>
+          {/* Phase 16.1: the profile's connections (PATCH /users/me) are a real feature; C2 had dropped the mention. */}
+          <p className="about-connect">
+            You can link your GitHub or LinkedIn on your profile.
+          </p>
           <ButtonLink to={user ? paths.library : paths.signup}>
             {user ? 'Open library' : 'Get started'} <Arrow />
           </ButtonLink>

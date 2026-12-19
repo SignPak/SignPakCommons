@@ -26,17 +26,17 @@ checklist item it guards. This table is the source for Section 9 of the SRS/fina
 - **Level** is unit, integration, security or E2E, matching the layout in
   `docs/FIX-PLAN.md` section 4.1.
 
-Counts as of **Phase 16** (backend 1.0.21, frontend 1.0.24):
+Counts as of **Phase 16.1** (backend 1.0.22, frontend 1.0.25):
 
 | Level | Where | Files | Cases |
 | --- | --- | ---: | ---: |
-| Unit (backend) | `backend/tests/unit/` | 44 | 266 |
-| Integration (backend) | `backend/tests/integration/` | 27 | 196 |
+| Unit (backend) | `backend/tests/unit/` | 46 | 273 |
+| Integration (backend) | `backend/tests/integration/` | 28 | 202 |
 | Security (backend) | `backend/tests/security/` | 9 | 88 |
-| Unit (frontend) | `frontend/test/unit/` | 30 | 202 |
+| Unit (frontend) | `frontend/test/unit/` | 30 | 204 |
 | Integration (frontend) | `frontend/test/integration/` | 10 | 128 |
 | End-to-end | `e2e/tests/` | 25 | 143 (each test once per project that runs it: the three desktop browsers, Chromium only for the recording flows, the editor's axe check, the upload limit, the desktop three-signs test and the slow-uploads test; the phone specs on an Android phone, and the layout and three-files specs on an iPhone too) |
-| **Total** | | **145** | **1023** |
+| **Total** | | **148** | **1038** |
 
 The backend security count is per-route: the access matrix produces one case per route (59
 today) plus the completeness check; the hook suite adds three, the production-error suite
@@ -307,12 +307,19 @@ suite four, the admin-deletion suite two, the JWT suite six and the file-upload 
 | U-258 | `archiveNames.test.js` | D1: folder names keep the letters and case (Urdu too) and drop only slashes, colons, the other characters Windows refuses, and control characters | FR13.8 | — (Phase 16) | unit |
 | U-259 | `archiveNames.test.js` | D1: the contributor folder is "Name (id6)", with the last six characters of the id | FR13.8 | — (Phase 16) | unit |
 | U-260 | `archiveNames.test.js` | D1: an empty category or sign name falls back to the English title, then the id, never "untitled" | FR13.8 | — (Phase 16) | unit |
-| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the UTC date | FR13.8 | — (Phase 16) | unit |
+| U-261 | `archiveNames.test.js` | D1: the file name carries the sign, a two-digit take number and the date in Pakistan | FR13.8 | — (Phase 16) | unit |
 | U-262 | `archiveNames.test.js` | D1: one take's place: commons/<Name (id6)>/<Category>/<Sign>/<file> | FR13.8 | — (Phase 16) | unit |
 | U-263 | `googleDriveDriver.test.js` | D3: move() re-parents and renames a file with one files.update, keeping its Drive id | FR13.8 | — (Phase 16) | unit |
 | U-264 | `googleDriveDriver.test.js` | D3: move() does nothing for a file already in place with its name | FR13.8 | — (Phase 16) | unit |
 | U-265 | `googleDriveDriver.test.js` | D2: renameFolder() is one files.update with the new name | FR13.8 | — (Phase 16) | unit |
 | U-266 | `googleDriveDriver.test.js` | D3: removeFolderIfEmpty() deletes a folder of empty folders, and keeps one that holds a file | FR13.8 | — (Phase 16) | unit |
+| U-267 | `deployConfig.test.js` | Phase 16.1: the image carries exactly one script, the Drive layout migration, and the image check runs it | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-268 | `migrateDriveLayoutCli.test.js` | M2: the options: a dry run by default, --apply, --limit <n>, --csv <file> and --help | FR13.8 | — (Phase 16.1) | unit |
+| U-269 | `migrateDriveLayoutCli.test.js` | M3: --help prints the usage and exits 0 without a database or any environment | FR13.8 | — (Phase 16.1) | unit |
+| U-270 | `archiveNames.test.js` | T1: the day is Pakistan's (Asia/Karachi, UTC+5) by default, or the given ARCHIVE_TIMEZONE | FR13.8 | — (Phase 16.1) | unit |
+| U-271 | `env-guards.test.js` | T2: ARCHIVE_TIMEZONE defaults to Asia/Karachi, takes any IANA zone or UTC, and refuses anything else | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-272 | `adminBootLog.test.js` | L1: creating the env admin logs its email hash, and no line holds an @ | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
+| U-273 | `adminBootLog.test.js` | L1: promoting an existing account to admin logs no email address either | — (deployment safety, no SRS requirement) | — (Phase 16.1) | unit |
 
 ## 2. Backend integration tests — `backend/tests/integration/`
 
@@ -517,6 +524,12 @@ MongoDB, local storage in a temporary folder, captured email and a recording con
 | I-194 | `api-drive-layout.test.js` | D1: a take number is never used twice: takes 1 and 2, take 1 deleted, the next take is 3 | FR13.8 | — (Phase 16) | integration |
 | I-195 | `api-drive-layout.test.js` | D1: older takes without a number count by how many there are | FR13.8 | — (Phase 16) | integration |
 | I-196 | `api-drive-layout.test.js` | D3: a take that already has a number keeps it; only takes without one are numbered, after the highest so far | FR13.8 | — (Phase 16) | integration |
+| I-197 | `api-deleted-contributor-folder.test.js` | X1: deleting your own account renames your folder to "Deleted contributor (<id6>)" and keeps the recording | FR13.13 | — (Phase 16.1) | integration |
+| I-198 | `api-deleted-contributor-folder.test.js` | X2: an admin deleting the account (recordings kept) renames the folder too | FR13.13 | — (Phase 16.1) | integration |
+| I-199 | `api-deleted-contributor-folder.test.js` | X3: an admin deleting the account with its recordings removes the emptied folder | FR13.13 | — (Phase 16.1) | integration |
+| I-200 | `api-deleted-contributor-folder.test.js` | X4: a rename that fails still deletes the account, logs the folder id (no name) and adds an activity entry | FR13.13 | — (Phase 16.1) | integration |
+| I-201 | `api-drive-layout.test.js` | M1: --limit 1 moves only the first file; the rest is reported "would move", and a later run moves it | FR13.8 | — (Phase 16.1) | integration |
+| I-202 | `api-drive-layout.test.js` | T3: the migration names files by the day in Pakistan, as new takes are: 20:30 UTC on the 30th is the 1st | FR13.8 | — (Phase 16.1) | integration |
 
 ## 3. Backend security tests — `backend/tests/security/`
 
@@ -761,6 +774,8 @@ a new route cannot be added without an access decision.
 | FU-198 | `UploadQueueProvider.test.jsx` | Q2: the queued takes are capped at 300 MB in all; an empty queue always takes one | FR13.7, FR13.8 | — (Phase 16) | unit |
 | FU-199 | `UploadQueueProvider.test.jsx` | Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason | FR13.8 | — (Phase 16) | unit |
 | FU-200 | `UploadQueueProvider.test.jsx` | Q4: a large take waits while big ones are queued, even with fewer than six takes | FR13.7, FR13.8 | — (Phase 16) | unit |
+| FU-201 | `PublicPages.test.jsx` | Phase 16.1: About says you can link your GitHub or LinkedIn on your profile; the removed sections stay removed | UI 3.1.1.3 | — (Phase 16.1) | unit |
+| FU-202 | `PublicPages.test.jsx` | Phase 16.1: the policy and the FAQ say where recordings are kept and what deleting the account does to the folder name; the consent notice is unchanged | FR13.13 | — (Phase 16.1) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 

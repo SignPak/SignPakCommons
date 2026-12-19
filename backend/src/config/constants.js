@@ -33,4 +33,6 @@ export const AUDIT_ACTIONS = [
   'submissions.export',
   // Phase 16 (E3): an admin permanently deleted one submission and its stored file.
   'submission.delete',
+  // Phase 16.1: a deleted account's Drive folder could not be renamed (or removed); rename it by hand.
+  'archive.rename_failed',
 ]

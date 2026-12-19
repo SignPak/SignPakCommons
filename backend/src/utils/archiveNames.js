@@ -48,6 +48,9 @@ export function contributorFolderName(user) {
   return `${name || 'Contributor'} (${shortId(user._id ?? user.id)})`
 }
 
+/** Phase 16.1: what a deleted account's contributor folder is renamed to: no name, only the short id. */
+export const deletedContributorFolderName = (user) => `Deleted contributor (${shortId(user._id ?? user.id)})`
+
 /**
  * A category or sign folder: its own label, else the video's English (Latin-letter) title, else
  * the item's id. Never "untitled".
@@ -61,19 +64,27 @@ export const signSlug = (video) => asciiSlug(video.title) || String(video._id ??
 
 const pad2 = (value) => String(value).padStart(2, '0')
 
-/** UTC calendar date, YYYY-MM-DD. */
-export const isoDay = (date) => new Date(date).toISOString().slice(0, 10)
+/** Phase 16.1: the archive's calendar is Pakistan's (ARCHIVE_TIMEZONE overrides it). */
+export const DEFAULT_ARCHIVE_TIMEZONE = 'Asia/Karachi'
+
+/**
+ * The calendar day, YYYY-MM-DD, in `timeZone` (Phase 16.1; it was the UTC day, so a take
+ * recorded between midnight and 05:00 in Pakistan carried yesterday's date). 'en-CA' formats
+ * as YYYY-MM-DD.
+ */
+export const archiveDay = (date, timeZone = DEFAULT_ARCHIVE_TIMEZONE) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(date))
 
 /** "<sign_slug>__take-01__2026-12-15.mp4". `ext` includes its dot. */
-export function takeFileName({ slug, takeNumber, date, ext }) {
-  return `${slug}__take-${pad2(takeNumber)}__${isoDay(date)}${ext}`
+export function takeFileName({ slug, takeNumber, date, ext, timeZone }) {
+  return `${slug}__take-${pad2(takeNumber)}__${archiveDay(date, timeZone)}${ext}`
 }
 
 /**
  * Where one take goes: the contributor folder (path relative to the archive root), the
  * category/sign folders under it, and the file name.
  */
-export function archiveLocation({ user, video, category, takeNumber, date, ext }) {
+export function archiveLocation({ user, video, category, takeNumber, date, ext, timeZone }) {
   const contributor = contributorFolderName(user)
   const categoryFolder = itemFolderName(category?.label, { videoTitle: video.title, id: category?._id ?? category?.id ?? video._id ?? video.id })
   const signFolder = itemFolderName(video.title, { videoTitle: video.title, id: video._id ?? video.id })
@@ -82,7 +93,7 @@ export function archiveLocation({ user, video, category, takeNumber, date, ext }
     contributor,
     contributorPath,
     folder: `${contributorPath}/${categoryFolder}/${signFolder}`,
-    fileName: takeFileName({ slug: signSlug(video), takeNumber, date, ext }),
+    fileName: takeFileName({ slug: signSlug(video), takeNumber, date, ext, timeZone }),
   }
 }
 

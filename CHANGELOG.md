@@ -7,6 +7,23 @@ each phase, with its tests and gate results, is in `docs/phase-reports/PHASE-N.m
 
 Versions are `backend / frontend`. The e2e package stays at 1.0.0 (it is never released).
 
+## Phase 16.1: privacy and operations follow-ups (1.0.22 / 1.0.25), 2026-12-19
+
+- **A deleted account leaves no name on Drive:** the contributor folder becomes
+  `Deleted contributor (<id6>)` and the stored archive paths (so the export) follow it; after a
+  delete with recordings the emptied folder is removed. A failed rename never blocks the
+  deletion: it is logged with the folder id and shown in Admin → Activity to fix by hand.
+- **About** mentions linking GitHub or LinkedIn on your profile again.
+- **The Drive layout migration runs in Coolify's Terminal:** it is the one script in the API
+  image, with `--help` and `--limit <n>` (try one file first). No production secrets on a laptop.
+- **Take file names carry the day in Pakistan** (`ARCHIVE_TIMEZONE`, default `Asia/Karachi`),
+  not the UTC day.
+- **No email in the logs:** the boot line about the env admin logs its email hash.
+- **Policy and FAQ** say recordings are kept in the project's Google Drive in a folder named
+  with your name, renamed "Deleted contributor" when you delete your account.
+- **Tests:** the IP-restriction test restricts the address the app actually sees, so it passes on
+  hosts without IPv6.
+
 ## Phase 16: fewer taps, a framed phone camera, a readable archive (1.0.21 / 1.0.24), 2026-12-18
 
 - **Record, review, Submit & next:** after Stop the take loops where it was recorded, with

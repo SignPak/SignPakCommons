@@ -457,6 +457,9 @@ next sign the contributor has not yet recorded."
   the export's `contributorFolder` column; the export still holds no email address.
 - The export gains `takeNumber` and `contributorFolder`, and a by-sign view (`?view=by-sign`).
 - An admin can delete one submission (its Drive file first, then the record; logged).
+- Phase 16.1: when an account is deleted, its folder is renamed `Deleted contributor (<id6>)`
+  (the stored paths follow), or removed when its recordings were deleted too; the policy page
+  and the FAQ say so. File names carry the day in Pakistan (`ARCHIVE_TIMEZONE`).
 
 **Suggested:** if the SRS lists the export's columns, add "the take number and the
 contributor's archive folder". If it says the dataset is anonymous, say instead that names

@@ -32,6 +32,9 @@ RUN apt-get update \
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json server.js ./
 COPY src ./src
+# Phase 16.1: the one script in the image, the Drive layout migration, so it runs in Coolify's
+# Terminal with the API's own environment (deploy/README.md §4). No other script is copied.
+COPY scripts/migrateDriveLayout.js ./scripts/
 RUN mkdir uploads && chown node:node uploads
 
 USER node

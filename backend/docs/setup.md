@@ -160,6 +160,7 @@ activity log, by "System". An email that has not finished signing up is skipped 
 | --- | --- | --- |
 | `STORAGE_DRIVER` | `local` or `gdrive` | Storage for readable base videos and posters. Use `local` for development. |
 | `ARCHIVE_STORAGE_DRIVER` | `local` or `gdrive` | Append-only storage for contributor recordings. Use `gdrive` for production archives. |
+| `ARCHIVE_TIMEZONE` | `Asia/Karachi` | The time zone whose calendar day goes in take file names (`…__take-01__2026-12-19.webm`). An IANA name; checked at startup. |
 | `UPLOAD_DIR` | Local filesystem path; default `uploads` | Local storage root. Uploads land in its `tmp` subdirectory and are deleted once stored (also with Google Drive storage); at startup, temp files more than an hour old are removed. |
 | `MAX_VIDEO_UPLOAD_MB` | Set manually; default `90` | Maximum reference-video or demo-video upload size, in MiB. |
 | `MAX_RECORDING_UPLOAD_MB` | Set manually; default `100` | Maximum contributor-recording upload size, in MiB. |

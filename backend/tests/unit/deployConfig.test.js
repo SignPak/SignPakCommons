@@ -232,6 +232,22 @@ test('D1: .dockerignore sends only the app: no tests, .env files, node_modules, 
   }
 })
 
+test('Phase 16.1: the image carries exactly one script, the Drive layout migration, and the image check runs it', () => {
+  const rules = read('backend/.dockerignore').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+  const scripts = fs.readdirSync(path.join(repoRoot, 'backend', 'scripts'))
+  assert.ok(scripts.includes('migrateDriveLayout.js') && scripts.includes('e2e-server.js'))
+  for (const script of scripts) {
+    assert.equal(sentToDocker(rules, `scripts/${script}`), script === 'migrateDriveLayout.js', `scripts/${script}`)
+  }
+  const copies = instructions.filter((line) => line.startsWith('COPY ') && /scripts/.test(line))
+  assert.deepEqual(copies, ['COPY scripts/migrateDriveLayout.js ./scripts/'], 'the Dockerfile copies that one script, not the folder')
+  const check = read('deploy/scripts/check-docker-image.sh')
+  assert.match(check, /node scripts\/migrateDriveLayout\.js --help/, 'the image check runs it with --help, without a database')
+  assert.match(check, /e2e-server\.js/, 'and checks the test-only server is not there')
+  assert.match(check, /\/tmp/, 'and that /tmp is writable for --csv')
+  assert.match(read('deploy/README.md'), /Terminal/, 'the guide runs it from Coolify\'s Terminal')
+})
+
 test('D1: the Coolify guide comes first and names the settings the API depends on', () => {
   const guide = read('deploy/README.md')
   const coolify = guide.indexOf('Coolify')

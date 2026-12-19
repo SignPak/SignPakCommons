@@ -3,7 +3,7 @@ export const policyItems = [
   {
     id: 'retention',
     title: 'Recording retention and deletion requests',
-    body: 'Deleting your account does not delete recordings or related contribution data. You can ask the team to review a recording/data deletion request through the contact form at any time, before or after deleting your account. Recordings already used in a released model cannot be removed from that released model.',
+    body: 'Deleting your account does not delete recordings or related contribution data. You can ask the team to review a recording/data deletion request through the contact form at any time, before or after deleting your account. Recordings already used in a released model cannot be removed from that released model. Recordings are kept in the project\'s Google Drive, in a folder named with your name, which only the project team can open. If you delete your account, that folder\'s name is replaced with \'Deleted contributor\'.',
   },
   {
     id: 'non-commercial',

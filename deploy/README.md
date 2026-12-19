@@ -171,6 +171,10 @@ TRUST_PROXY=true
   nothing is published on the server's public address, so Traefik is the only way in from the
   internet. Other containers on Coolify's Docker network can still reach port 5000, so don't run
   untrusted applications on this server.
+- **`ARCHIVE_TIMEZONE`** (Phase 16.1, default `Asia/Karachi`): the time zone whose calendar day
+  goes in take file names (`…__take-01__2026-12-19.webm`), so a take recorded after midnight in
+  Pakistan carries that day, not the UTC one. The migration (4a) uses the same setting. Leave it
+  as it is unless the team moves; an unknown zone stops the API at startup.
 - **`TRUST_PROXY=true`**: exactly one proxy, Traefik, stands in front of the API, and the API
   trusts exactly one hop of `X-Forwarded-For`. Don't put Cloudflare's proxy (the orange cloud) in
   front of `api.commons.signpak.tech`: that would be a second hop, and the logs, rate limits and IP
@@ -293,33 +297,50 @@ Recordings from before that are still under `commons/<userId>_<n>/…`.
 - It is idempotent: running it again skips what is already in place.
 - Recordings of deleted accounts stay where they are: their name is gone.
 
-The script is not in the Docker image (`scripts/` is left out on purpose). Run it from a checkout on
-a team machine:
+Since Phase 16.1 the script is **in the API image** (the only script there), so it runs inside the
+running API container with the API's own environment: no secrets copied anywhere, and no extra IP
+allowed in Atlas.
 
-1. Create `backend/.env` with the production values from Coolify. It needs at least these, plus the
-   `GOOGLE_ARCHIVE_*` or `GOOGLE_*` Drive variables:
-   - `MONGODB_URI`
-   - `JWT_SECRET`
-   - `ARCHIVE_STORAGE_DRIVER=gdrive`
+**In Coolify (the main path):**
 
-   Delete the file afterwards; it is gitignored, so it can never be committed.
-2. Allow that machine's IP in MongoDB Atlas while you run it, and remove it afterwards.
-3. Dry run (the default). It changes nothing and writes old path → new path for every recording:
+1. Coolify → **Projects** → the project → the **API application** → **Terminal**. Pick the API
+   container and **Connect**. The shell opens as the `node` user in `/app`.
+2. Dry run (the default). It changes nothing and prints old path → new path for every recording
+   as CSV, then a summary line:
 
-   ```bash
-   cd backend
-   node scripts/migrateDriveLayout.js --csv drive-layout-dry-run.csv
+   ```sh
+   node scripts/migrateDriveLayout.js
    ```
 
-   Read the CSV. The `action` column is `would move`, `unchanged` or `skip` (with the reason in `note`).
-4. Apply, keeping the CSV as the record of what moved:
+   Read it. The `action` column is `would move`, `unchanged` or `skip` (with the reason in `note`).
+   `node scripts/migrateDriveLayout.js --help` lists the options.
+3. Try **one file** first, and check it in Drive (it should sit under
+   `commons/<Name (id6)>/<Category>/<Sign>/` with a `__take-NN__` name):
 
-   ```bash
-   node scripts/migrateDriveLayout.js --apply --csv drive-layout-applied.csv
+   ```sh
+   node scripts/migrateDriveLayout.js --apply --limit 1 --csv /tmp/drive-layout-1.csv
+   cat /tmp/drive-layout-1.csv
    ```
 
-   It ends with a line like `Moved 4, already in place 0, skipped 0, failed 0; removed 2 empty old folders.`
+   With `--limit`, the moves after the first n are listed as `would move` with the note
+   `left for a later run (--limit)`.
+4. Apply the rest, keeping the CSV as the record of what moved:
+
+   ```sh
+   node scripts/migrateDriveLayout.js --apply --csv /tmp/drive-layout-applied.csv
+   cat /tmp/drive-layout-applied.csv
+   ```
+
+   It ends with a line like `Moved 4, already in place 1, skipped 0, failed 0; removed 2 empty old folders.`
    If any row says `failed`, run the same command again. It picks up where it stopped.
+   Copy the CSV out of the terminal (or `docker cp <container>:/tmp/drive-layout-applied.csv .`
+   over SSH): `/tmp` is the container's own and is gone after the next deploy.
+
+**Alternative: from a team machine.** Only if the Coolify terminal can't be used. Create
+`backend/.env` with the production values (at least `MONGODB_URI`, `JWT_SECRET`,
+`ARCHIVE_STORAGE_DRIVER=gdrive` and the `GOOGLE_ARCHIVE_*` or `GOOGLE_*` Drive
+variables), allow that machine's IP in MongoDB Atlas, run the same commands from `backend/`, then
+delete the file (it is gitignored) and remove the IP from Atlas.
 
 Don't run it while someone is uploading: a take saved during the run may get the same take number
 as one that is being moved.

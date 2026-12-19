@@ -28,6 +28,10 @@ const logLogin = (email, ip, outcome, extra = {}) => {
   try { emailHash = hashEmail(email) } catch { /* no usable email: logged without a hash */ }
   logger.info({ event: 'login', emailHash, outcome, ip: ip ?? null, ...extra }, 'Login attempt')
 }
+/** Phase 16.1: the boot log names the env admin by its email hash, as logLogin does, never the address. */
+const adminLogFields = () => {
+  try { return { emailHash: hashEmail(env.ADMIN_EMAIL) } } catch { return {} }
+}
 const clearOtp = (user, purpose) => {
   const prefix = purpose === 'email-verification' ? 'emailVerification' : 'passwordReset'
   user[`${prefix}CodeHash`] = null
@@ -270,12 +274,12 @@ export const authService = {
     if (!existing) {
       const passwordHash = await bcrypt.hash(env.ADMIN_PASSWORD, env.BCRYPT_ROUNDS)
       await userRepo.create({ email: env.ADMIN_EMAIL, firstName: env.ADMIN_FIRST_NAME, surname: env.ADMIN_SURNAME, passwordHash, role: ROLES.ADMIN, emailVerified: true })
-      logger.info({ email: env.ADMIN_EMAIL }, 'Admin account created from environment')
+      logger.info(adminLogFields(), 'Admin account created from environment')
     } else if (existing.role !== ROLES.ADMIN || !existing.emailVerified) {
       existing.role = ROLES.ADMIN
       existing.emailVerified = true
       await userRepo.save(existing)
-      logger.info({ email: env.ADMIN_EMAIL }, 'Existing account promoted or verified as admin from environment')
+      logger.info(adminLogFields(), 'Existing account promoted or verified as admin from environment')
     }
     // An existing admin's password is intentionally left alone; changing ADMIN_PASSWORD later does not reset it.
     await this.syncAdmins()

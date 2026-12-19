@@ -64,20 +64,23 @@ http_get() {
 [ "$(docker run --rm --entrypoint whoami "$IMAGE")" = "node" ] || fail "whoami is not node"
 pass "runs as node"
 
-# 2. Only the app: no tests, scripts, coverage, docs or .env files, and no dev dependencies.
+# 2. Only the app: no tests, coverage, docs or .env files, no dev dependencies, and in scripts/
+# only the Drive layout migration (Phase 16.1), never the test-only e2e-server.js.
 # shellcheck disable=SC2016 # expanded inside the container, not here
 docker run --rm --entrypoint sh "$IMAGE" -c '
   cd /app || exit 1
-  for path in tests scripts coverage docs .env; do
+  for path in tests coverage docs .env scripts/e2e-server.js; do
     if [ -e "$path" ]; then echo "/app/$path is in the image"; exit 1; fi
   done
+  scripts="$(ls -A scripts)"
+  if [ "$scripts" != "migrateDriveLayout.js" ]; then echo "scripts/ holds: $scripts (only migrateDriveLayout.js belongs there)"; exit 1; fi
   found="$(find /app -path /app/node_modules -prune -o -name ".env*" -print)"
   if [ -n "$found" ]; then echo "env files in the image: $found"; exit 1; fi
   for dev in mongodb-memory-server ffmpeg-static c8 nodemon; do
     if [ -e "node_modules/$dev" ]; then echo "dev dependency $dev is in the image"; exit 1; fi
   done
 ' || fail "the image holds files it should not"
-pass "no tests, scripts, coverage, docs, .env files or dev dependencies"
+pass "no tests, coverage, docs, .env files or dev dependencies; scripts/ holds only the migration"
 
 # 3. The app is read-only for node; only uploads/ is writable.
 docker run --rm --entrypoint sh "$IMAGE" -c '
@@ -85,6 +88,18 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
   if touch /app/server.js 2> /dev/null; then echo "the app code is writable"; exit 1; fi
 ' || fail "file permissions are wrong"
 pass "app code read-only, uploads/ writable"
+
+# 3b. Phase 16.1: the Drive layout migration runs as node from /app (as in Coolify's Terminal),
+# without a database for --help, and /tmp is writable for its --csv file.
+# shellcheck disable=SC2016 # expanded inside the container, not here
+docker run --rm --entrypoint sh "$IMAGE" -c '
+  cd /app || exit 1
+  [ "$(whoami)" = "node" ] || { echo "not the node user"; exit 1; }
+  node scripts/migrateDriveLayout.js --help > /tmp/usage.txt || { echo "--help failed"; exit 1; }
+  grep -q -- "--limit <n>" /tmp/usage.txt || { echo "--help does not describe --limit"; cat /tmp/usage.txt; exit 1; }
+  touch /tmp/drive-layout.csv || { echo "/tmp is not writable"; exit 1; }
+' || fail "the Drive layout migration does not run in the image"
+pass "the Drive layout migration runs with --help as node from /app; /tmp is writable"
 
 # 4. bcrypt's native binary loads and works.
 docker run --rm --entrypoint node "$IMAGE" -e "
