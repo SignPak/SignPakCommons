@@ -775,6 +775,7 @@ a new route cannot be added without an access decision.
 | FU-199 | `UploadQueueProvider.test.jsx` | Q3: with uploads hanging, five more takes are queued and a take over the size cap is refused with a reason | FR13.8 | — (Phase 16) | unit |
 | FU-200 | `UploadQueueProvider.test.jsx` | Q4: a large take waits while big ones are queued, even with fewer than six takes | FR13.7, FR13.8 | — (Phase 16) | unit |
 | FU-201 | `PublicPages.test.jsx` | Phase 16.1: About says you can link your GitHub or LinkedIn on your profile; the removed sections stay removed | UI 3.1.1.3 | — (Phase 16.1) | unit |
+| FU-202 | `PublicPages.test.jsx` | Phase 16.1: the policy and the FAQ say where recordings are kept and what deleting the account does to the folder name; the consent notice is unchanged | FR13.13 | — (Phase 16.1) | unit |
 
 ## 5. Frontend integration tests — `frontend/test/integration/`
 

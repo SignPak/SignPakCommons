@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     q: 'What happens to my recordings if I delete my account?',
-    a: 'Deleting your account removes your account and sign-in access, but submitted recordings and related contribution data remain stored; deleting your account does not delete them. You can request deletion separately through the “Request recording/data deletion” contact topic at any time, before or after account deletion. Include the email used for your account so the team can identify your request. If you contact us after deleting your account, we may ask for additional information to verify and match your former recordings. Recordings already used in a released model cannot be removed from that released model.',
+    a: 'Deleting your account removes your account and sign-in access, but submitted recordings and related contribution data remain stored; deleting your account does not delete them. You can request deletion separately through the “Request recording/data deletion” contact topic at any time, before or after account deletion. Include the email used for your account so the team can identify your request. If you contact us after deleting your account, we may ask for additional information to verify and match your former recordings. Recordings already used in a released model cannot be removed from that released model. Recordings are kept in the project\'s Google Drive, in a folder named with your name, which only the project team can open. If you delete your account, that folder\'s name is replaced with \'Deleted contributor\'.',
   },
   {
     q: 'What happens to my recordings?',
